@@ -1,0 +1,65 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+concurrency:
+  group: triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    # En 'edited' solo si cambió el título o el cuerpo
+    if: |
+      github.event.action == 'opened' ||
+      github.event.changes.body != null ||
+      github.event.changes.title != null
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Triage issue con Claude
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --allowedTools "Read,Glob,Grep,Bash(gh issue view:*),Bash(gh label list:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Write"
+          prompt: |
+            Eres un asistente de triage de issues para este repositorio (Tetris en JS vanilla: index.html, style.css, game.js).
+            Repo: ${{ github.repository }}
+            Issue: #${{ github.event.issue.number }}
+            Acción: ${{ github.event.action }}
+
+            Pasos:
+            1. Ejecuta `gh issue view ${{ github.event.issue.number }} --comments` para leer el issue y `gh label list` para ver los labels disponibles.
+            2. Lee el código relevante (game.js, index.html, style.css, README.md, CLAUDE.md) para entender el problema con contexto real.
+            3. Asigna labels con `gh issue edit ${{ github.event.issue.number }} --add-label "a,b"`.
+               - Usa SOLO labels existentes; no crees nuevos.
+               - Si la acción es `edited`, quita con `--remove-label` los labels que ya no apliquen.
+               - No agregues `duplicate`, `invalid` ni `wontfix` salvo evidencia clara.
+            4. Escribe el diagnóstico en /tmp/diagnostico.md y publícalo con:
+               `gh issue comment ${{ github.event.issue.number }} --edit-last --create-if-none --body-file /tmp/diagnostico.md`
+               (así se actualiza un único comentario en vez de crear uno nuevo en cada edición).
+
+            El comentario debe estar en español, empezar con `## 🤖 Diagnóstico automático` y contener:
+            - **Resumen**: qué se reporta o se pide.
+            - **Tipo y labels**: labels aplicados y justificación breve.
+            - **Análisis / causa probable**: con referencias `archivo:línea`.
+            - **Archivos afectados**.
+            - **Propuesta de solución**: pasos concretos, SIN implementar código.
+            - **Riesgos y casos borde**: p. ej. si cambian COLS/ROWS/BLOCK hay que actualizar el canvas en index.html; si cambia el gameplay hay que actualizar README.md.
+            - **Preguntas abiertas**: solo si el issue es ambiguo.
+            - **Complejidad estimada**: baja / media / alta.
+
+            No modifiques código del repositorio ni abras PRs. Sé conciso.

@@ -181,6 +181,12 @@ Algunos parámetros fáciles de tunear en `game.js`:
 
 ---
 
+## Triage automático de issues
+
+El workflow `.github/workflows/claude-issue-triage.yml` analiza con Claude cada issue nuevo o editado (título/cuerpo): asigna labels existentes y publica un comentario `🤖 Diagnóstico automático` (resumen, causa probable, archivos afectados, propuesta de solución, riesgos y complejidad). Requiere el secret `CLAUDE_CODE_OAUTH_TOKEN`.
+
+---
+
 ## Licencia
 
 Proyecto de uso libre con fines educativos y de práctica.
