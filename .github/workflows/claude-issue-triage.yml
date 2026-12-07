@@ -52,6 +52,10 @@ jobs:
                `gh issue comment ${{ github.event.issue.number }} --edit-last --create-if-none --body-file /tmp/diagnostico.md`
                (así se actualiza un único comentario en vez de crear uno nuevo en cada edición).
 
+            Reglas obligatorias:
+            - El comentario debe estar en formato Markdown válido para GitHub (GFM): encabezados `##`, listas con `-`, `código inline`, bloques de código con triple backtick y lenguaje, y referencias a issues/archivos como enlaces o `archivo:línea`.
+            - El issue SIEMPRE debe terminar con al menos un label de GitHub asignado (usa `gh issue edit --add-label`). Si ninguno encaja perfectamente, elige el más cercano entre los existentes. Verifica con `gh issue view` que quedó al menos uno.
+
             El comentario debe estar en español, empezar con `## 🤖 Diagnóstico automático` y contener:
             - **Resumen**: qué se reporta o se pide.
             - **Tipo y labels**: labels aplicados y justificación breve.
