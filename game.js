@@ -240,6 +240,9 @@ function draw() {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) drawBlock(ctx, c, r, board[r][c], BLOCK)
 
+  // tras Game Over solo se muestra el tablero (la pieza nueva colisiona)
+  if (gameOver) return
+
   // ghost
   const gy = ghostY()
   for (let r = 0; r < current.shape.length; r++)
@@ -270,12 +273,14 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER'
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
   overlay.classList.remove('hidden')
+  draw()
 }
 
 function togglePause() {
   if (gameOver) return
   paused = !paused
   if (!paused) {
+    overlay.classList.add('hidden')
     lastTime = performance.now()
     loop(lastTime)
   } else {
@@ -296,6 +301,8 @@ function loop(ts) {
       current.y++
     } else {
       lockPiece()
+      // Game Over: no re-armar el loop (endGame ya dibujó el frame final)
+      if (gameOver) return
     }
   }
   draw()
@@ -320,32 +327,73 @@ function init() {
   animId = requestAnimationFrame(loop)
 }
 
-document.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyP') {
+function handleAction(action) {
+  if (action === 'pause') {
     togglePause()
     return
   }
   if (paused || gameOver) return
-  switch (e.code) {
-    case 'ArrowLeft':
+  switch (action) {
+    case 'left':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--
       break
-    case 'ArrowRight':
+    case 'right':
       if (!collide(current.shape, current.x + 1, current.y)) current.x++
       break
-    case 'ArrowDown':
+    case 'soft':
       softDrop()
       break
-    case 'ArrowUp':
-    case 'KeyX':
+    case 'rotate':
       tryRotate()
       break
-    case 'Space':
-      e.preventDefault()
+    case 'hard':
       hardDrop()
       break
   }
   updateHUD()
+}
+
+const KEY_ACTIONS = {
+  KeyP: 'pause',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowDown: 'soft',
+  ArrowUp: 'rotate',
+  KeyX: 'rotate',
+  Space: 'hard',
+}
+
+document.addEventListener('keydown', (e) => {
+  const action = KEY_ACTIONS[e.code]
+  if (!action) return
+  if (e.code === 'Space') e.preventDefault()
+  handleAction(action)
+})
+
+// ---- Controles táctiles (mobile) ----
+const REPEAT_ACTIONS = new Set(['left', 'right', 'soft'])
+let repeatDelay, repeatTimer
+
+function stopRepeat() {
+  clearTimeout(repeatDelay)
+  clearInterval(repeatTimer)
+}
+
+document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
+  const action = btn.dataset.action
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    stopRepeat()
+    handleAction(action)
+    if (REPEAT_ACTIONS.has(action)) {
+      repeatDelay = setTimeout(() => {
+        repeatTimer = setInterval(() => handleAction(action), 90)
+      }, 250)
+    }
+  })
+  ;['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+    btn.addEventListener(ev, stopRepeat)
+  )
 })
 
 restartBtn.addEventListener('click', init)

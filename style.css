@@ -55,7 +55,10 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding: 12px;
   user-select: none;
+  touch-action: manipulation;
 }
 
 .title {
@@ -64,8 +67,16 @@ body {
   letter-spacing: 12px;
   padding-left: 12px; /* compensa el letter-spacing para centrar */
   color: var(--accent);
-  margin-bottom: 16px;
   text-shadow: 0 0 20px var(--accent-shadow);
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
 }
 
 .wrapper {
@@ -80,6 +91,9 @@ body {
 
 #board {
   display: block;
+  /* escala manteniendo la proporción 1:2 (300x600) según el alto disponible */
+  width: min(300px, calc((100dvh - 130px) / 2));
+  height: auto;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
@@ -206,9 +220,6 @@ kbd {
 
 /* ---- Toggle de tema ---- */
 .theme-toggle {
-  position: fixed;
-  top: 16px;
-  right: 16px;
   background: var(--board-bg);
   color: var(--text);
   border: 1px solid var(--border);
@@ -222,4 +233,77 @@ kbd {
 
 .theme-toggle:hover {
   border-color: var(--accent);
+}
+
+/* ---- Controles táctiles ---- */
+.touch-controls {
+  display: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 12px;
+}
+
+.touch-controls button {
+  min-height: 48px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 22px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-controls button:active {
+  background: var(--accent);
+  color: var(--btn-text);
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .touch-controls {
+    display: grid;
+  }
+  .controls {
+    display: none;
+  }
+}
+
+/* ---- Mobile ---- */
+@media (max-width: 600px) {
+  body {
+    padding: 8px;
+    justify-content: flex-start;
+  }
+  .title {
+    font-size: 26px;
+    letter-spacing: 6px;
+    padding-left: 6px;
+  }
+  .top-bar {
+    margin-bottom: 10px;
+  }
+  .game-container {
+    gap: 10px;
+  }
+  #board {
+    width: min(300px, calc(100vw - 130px), calc((100dvh - 200px) / 2));
+  }
+  .panel {
+    width: 90px;
+    gap: 12px;
+  }
+  .value {
+    font-size: 18px;
+  }
+  #next-canvas {
+    width: 72px;
+    height: 72px;
+  }
+  #overlay-title {
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
 }

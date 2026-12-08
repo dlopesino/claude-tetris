@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar entre modo claro y oscuro">☀️ Modo claro</button>
-  <h1 class="title">TETRIS</h1>
+  <header class="top-bar">
+    <h1 class="title">TETRIS</h1>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar entre modo claro y oscuro">☀️ Modo claro</button>
+  </header>
   <div class="wrapper">
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
@@ -52,6 +54,15 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+  </div>
+
+  <div class="touch-controls">
+    <button type="button" data-action="left" aria-label="Mover a la izquierda">←</button>
+    <button type="button" data-action="rotate" aria-label="Rotar">↻</button>
+    <button type="button" data-action="right" aria-label="Mover a la derecha">→</button>
+    <button type="button" data-action="soft" aria-label="Bajar">↓</button>
+    <button type="button" data-action="hard" aria-label="Caída rápida">⤓</button>
+    <button type="button" data-action="pause" aria-label="Pausa">⏸</button>
   </div>
 
   <script src="game.js"></script>
