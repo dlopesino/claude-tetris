@@ -44,7 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Skins visuales**: selector junto al título con Retro (por defecto), Neon (brillo con `shadowBlur` sobre fondo negro), Pastel (esquinas redondeadas) y Pixel art (textura sobre cada bloque). Se guarda en `localStorage` (`tetris-skin`).
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (`P` o `Esc`) con Reanudar, Reiniciar, Ver controles y selector de **nivel inicial** (1–10), y **Game Over** con opción de reinicio.
 - **Pantalla de inicio**: el juego no arranca solo; el botón **Jugar** inicia la partida.
 - **Tabla de récords local** (ver [Récords](#récords)).
 
@@ -89,7 +89,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Abrir / cerrar el menú de pausa |
 
 **En móvil/táctil** aparecen botones en pantalla bajo el tablero (← ↻ → ↓ ⤓ ⏸) con las mismas acciones; ←, → y ↓ se repiten al mantenerlos pulsados. El tablero se escala según el tamaño de pantalla.
 
@@ -136,7 +136,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel sube cada 10 líneas; el nivel nunca baja del nivel inicial elegido en el menú de pausa (se aplica al reiniciar); la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego

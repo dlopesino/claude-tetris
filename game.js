@@ -79,6 +79,15 @@ const resetRecordsBtn = document.getElementById('reset-records-btn')
 const RECORDS_KEY = 'tetris-records'
 const MAX_RECORDS = 5
 const skinSelect = document.getElementById('skin-select')
+const pauseMenu = document.getElementById('pause-menu')
+const pauseExtra = document.getElementById('pause-extra')
+const resumeBtn = document.getElementById('resume-btn')
+const controlsBtn = document.getElementById('controls-btn')
+const controlsList = document.getElementById('controls-list')
+const startLevelSelect = document.getElementById('start-level')
+
+const MAX_START_LEVEL = 10
+let startLevel = 1
 
 let gridColor = '#22222e'
 
@@ -269,7 +278,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
-    level = Math.floor(lines / 10) + 1
+    level = Math.max(startLevel, Math.floor(lines / 10) + 1)
     dropInterval = Math.max(100, 1000 - (level - 1) * 90)
     updateHUD()
   }
@@ -545,6 +554,8 @@ function endGame() {
   if (lines > data.maxLines) data.maxLines = lines
   saveRecords(data)
   pendingRecord = qualifies(score) ? { puntos: score, lineas: lines, nivel: level } : null
+  pauseMenu.classList.add('hidden')
+  pauseExtra.classList.add('hidden')
   playBtn.classList.add('hidden')
   restartBtn.classList.remove('hidden')
   renderRecords()
@@ -564,6 +575,8 @@ function togglePause() {
   paused = !paused
   if (!paused) {
     overlay.classList.add('hidden')
+    if (document.activeElement) document.activeElement.blur()
+    dropAccum = 0
     lastTime = performance.now()
     loop(lastTime)
   } else {
@@ -571,7 +584,11 @@ function togglePause() {
     overlayTitle.textContent = 'PAUSA'
     overlayScore.textContent = ''
     recordsBox.classList.add('hidden')
+    pauseMenu.classList.remove('hidden')
+    pauseExtra.classList.remove('hidden')
     overlay.classList.remove('hidden')
+    stopRepeat()
+    resumeBtn.focus()
   }
 }
 
@@ -597,7 +614,7 @@ function init() {
   board = createBoard()
   score = 0
   lines = 0
-  level = 1
+  level = startLevel
   paused = false
   gameOver = false
   combo = 0
@@ -608,13 +625,15 @@ function init() {
   nameForm.classList.add('hidden')
   recordsBox.classList.add('hidden')
   overlayTitle.textContent = 'GAME OVER'
-  dropInterval = 1000
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90)
   dropAccum = 0
   lastTime = performance.now()
   next = randomPiece()
   spawn()
   updateHUD()
   overlay.classList.add('hidden')
+  pauseMenu.classList.add('hidden')
+  pauseExtra.classList.add('hidden')
   cancelAnimationFrame(animId)
   animId = requestAnimationFrame(loop)
 }
@@ -647,6 +666,7 @@ function handleAction(action) {
 
 const KEY_ACTIONS = {
   KeyP: 'pause',
+  Escape: 'pause',
   ArrowLeft: 'left',
   ArrowRight: 'right',
   ArrowDown: 'soft',
@@ -661,6 +681,13 @@ document.addEventListener('keydown', (e) => {
   const action = KEY_ACTIONS[e.code]
   if (!action) return
   if (e.target === skinSelect) skinSelect.blur() // el select no debe robar las teclas
+  // Esc dentro del selector solo cierra la lista
+  if (e.code === 'Escape' && e.target === startLevelSelect) return
+  // con el menú abierto, Espacio/Enter activan el botón enfocado
+  if (paused || gameOver) {
+    if (action === 'pause') handleAction(action)
+    return
+  }
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
@@ -693,6 +720,7 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
 
 restartBtn.addEventListener('click', () => {
   commitPending('')
+  restartBtn.blur()
   init()
 })
 playBtn.addEventListener('click', () => {
@@ -708,6 +736,25 @@ nameForm.addEventListener('submit', (e) => {
   const entry = commitPending(nameInput.value)
   nameInput.blur()
   renderRecords(entry)
+})
+
+for (let i = 1; i <= MAX_START_LEVEL; i++) {
+  startLevelSelect.add(new Option(i, i))
+}
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value)
+})
+
+resumeBtn.addEventListener('click', () => {
+  resumeBtn.blur()
+  togglePause()
+})
+
+controlsBtn.addEventListener('click', () => {
+  const hidden = controlsList.classList.toggle('hidden')
+  controlsBtn.setAttribute('aria-expanded', String(!hidden))
+  controlsBtn.textContent = hidden ? 'Ver controles' : 'Ocultar controles'
+  controlsBtn.blur()
 })
 
 function applyTheme(theme) {
