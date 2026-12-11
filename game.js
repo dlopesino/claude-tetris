@@ -68,6 +68,16 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const playBtn = document.getElementById('play-btn')
+const nameForm = document.getElementById('name-form')
+const nameInput = document.getElementById('name-input')
+const recordsBox = document.getElementById('records-box')
+const recordsBody = document.getElementById('records-body')
+const recordsStats = document.getElementById('records-stats')
+const resetRecordsBtn = document.getElementById('reset-records-btn')
+
+const RECORDS_KEY = 'tetris-records'
+const MAX_RECORDS = 5
 
 let gridColor = '#22222e'
 
@@ -82,7 +92,10 @@ let board,
   lastTime,
   dropAccum,
   dropInterval,
-  animId
+  animId,
+  combo,
+  bestCombo,
+  pendingRecord
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0))
@@ -140,6 +153,108 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c]
 }
 
+// ---- Récords (localStorage) ----
+function loadRecords() {
+  const empty = { top: [], bestCombo: 0, maxLines: 0 }
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY))
+    if (!data || !Array.isArray(data.top)) return empty
+    return {
+      top: data.top
+        .filter((r) => r && Number.isFinite(r.puntos))
+        .slice(0, MAX_RECORDS),
+      bestCombo: Number(data.bestCombo) || 0,
+      maxLines: Number(data.maxLines) || 0,
+    }
+  } catch (e) {
+    return empty
+  }
+}
+
+function saveRecords(data) {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(data))
+  } catch (e) {
+    // sin almacenamiento: el juego sigue funcionando
+  }
+}
+
+function qualifies(points) {
+  if (points <= 0) return false
+  const top = loadRecords().top
+  return top.length < MAX_RECORDS || points > top[top.length - 1].puntos
+}
+
+function renderRecords(highlight) {
+  const data = loadRecords()
+  recordsBody.textContent = ''
+  if (!data.top.length) {
+    const tr = recordsBody.insertRow()
+    const td = tr.insertCell()
+    td.colSpan = 6
+    td.textContent = 'Aún no hay récords'
+    td.style.textAlign = 'center'
+  }
+  data.top.forEach((r, i) => {
+    const tr = recordsBody.insertRow()
+    if (highlight && r.fecha === highlight.fecha && r.puntos === highlight.puntos)
+      tr.className = 'current'
+    const fecha = new Date(r.fecha)
+    const cells = [
+      i + 1,
+      String(r.nombre ?? ''),
+      Number(r.puntos).toLocaleString(),
+      Number(r.lineas) || 0,
+      Number(r.nivel) || 0,
+      isNaN(fecha) ? '' : fecha.toLocaleDateString('es-ES'),
+    ]
+    cells.forEach((v) => {
+      tr.insertCell().textContent = v
+    })
+  })
+  recordsStats.textContent = `Mejor combo: ${data.bestCombo} · Máx. líneas: ${data.maxLines}`
+  recordsBox.classList.remove('hidden')
+}
+
+function commitPending(rawName) {
+  if (!pendingRecord) return null
+  const entry = {
+    nombre: (rawName || '').trim().slice(0, 12) || 'Anónimo',
+    puntos: pendingRecord.puntos,
+    lineas: pendingRecord.lineas,
+    nivel: pendingRecord.nivel,
+    fecha: new Date().toISOString(),
+  }
+  pendingRecord = null
+  const data = loadRecords()
+  data.top.push(entry)
+  data.top.sort((a, b) => b.puntos - a.puntos)
+  data.top = data.top.slice(0, MAX_RECORDS)
+  saveRecords(data)
+  nameForm.classList.add('hidden')
+  return entry
+}
+
+function resetRecords() {
+  if (!confirm('¿Borrar todos los récords?')) return
+  try {
+    localStorage.removeItem(RECORDS_KEY)
+  } catch (e) {
+    // ignorar
+  }
+  renderRecords()
+}
+
+function showStart() {
+  overlayTitle.textContent = 'TETRIS'
+  overlayScore.textContent = ''
+  nameForm.classList.add('hidden')
+  restartBtn.classList.add('hidden')
+  playBtn.classList.remove('hidden')
+  renderRecords()
+  overlay.classList.remove('hidden')
+}
+
 function clearLines() {
   let cleared = 0
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -157,6 +272,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90)
     updateHUD()
   }
+  return cleared
 }
 
 function ghostY() {
@@ -184,7 +300,12 @@ function softDrop() {
 
 function lockPiece() {
   merge()
-  clearLines()
+  if (clearLines()) {
+    combo++
+    if (combo > bestCombo) bestCombo = combo
+  } else {
+    combo = 0
+  }
   spawn()
 }
 
@@ -272,6 +393,21 @@ function endGame() {
   cancelAnimationFrame(animId)
   overlayTitle.textContent = 'GAME OVER'
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
+  const data = loadRecords()
+  if (bestCombo > data.bestCombo) data.bestCombo = bestCombo
+  if (lines > data.maxLines) data.maxLines = lines
+  saveRecords(data)
+  pendingRecord = qualifies(score) ? { puntos: score, lineas: lines, nivel: level } : null
+  playBtn.classList.add('hidden')
+  restartBtn.classList.remove('hidden')
+  renderRecords()
+  if (pendingRecord) {
+    nameForm.classList.remove('hidden')
+    nameInput.value = ''
+    if (!matchMedia('(pointer: coarse)').matches) nameInput.focus()
+  } else {
+    nameForm.classList.add('hidden')
+  }
   overlay.classList.remove('hidden')
   draw()
 }
@@ -287,6 +423,7 @@ function togglePause() {
     cancelAnimationFrame(animId)
     overlayTitle.textContent = 'PAUSA'
     overlayScore.textContent = ''
+    recordsBox.classList.add('hidden')
     overlay.classList.remove('hidden')
   }
 }
@@ -316,6 +453,14 @@ function init() {
   level = 1
   paused = false
   gameOver = false
+  combo = 0
+  bestCombo = 0
+  pendingRecord = null
+  playBtn.classList.add('hidden')
+  restartBtn.classList.remove('hidden')
+  nameForm.classList.add('hidden')
+  recordsBox.classList.add('hidden')
+  overlayTitle.textContent = 'GAME OVER'
   dropInterval = 1000
   dropAccum = 0
   lastTime = performance.now()
@@ -364,6 +509,8 @@ const KEY_ACTIONS = {
 }
 
 document.addEventListener('keydown', (e) => {
+  // no mover piezas mientras se escribe el nombre
+  if (e.target instanceof HTMLInputElement) return
   const action = KEY_ACTIONS[e.code]
   if (!action) return
   if (e.code === 'Space') e.preventDefault()
@@ -396,7 +543,24 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
   )
 })
 
-restartBtn.addEventListener('click', init)
+restartBtn.addEventListener('click', () => {
+  commitPending('')
+  init()
+})
+playBtn.addEventListener('click', () => {
+  playBtn.blur()
+  init()
+})
+resetRecordsBtn.addEventListener('click', () => {
+  resetRecordsBtn.blur()
+  resetRecords()
+})
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const entry = commitPending(nameInput.value)
+  nameInput.blur()
+  renderRecords(entry)
+})
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
@@ -417,4 +581,12 @@ themeToggle.addEventListener('click', () => {
 
 applyTheme('dark')
 
-init()
+// pantalla de inicio: el juego no arranca hasta pulsar "Jugar"
+board = createBoard()
+paused = false
+gameOver = true
+combo = 0
+bestCombo = 0
+pendingRecord = null
+draw()
+showStart()

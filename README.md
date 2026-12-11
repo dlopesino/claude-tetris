@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -43,6 +44,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio**: el juego no arranca solo; el botón **Jugar** inicia la partida.
+- **Tabla de récords local** (ver [Récords](#récords)).
 
 ---
 
@@ -90,6 +93,18 @@ Después abre `http://localhost:8000` en el navegador.
 **En móvil/táctil** aparecen botones en pantalla bajo el tablero (← ↻ → ↓ ⤓ ⏸) con las mismas acciones; ←, → y ↓ se repiten al mantenerlos pulsados. El tablero se escala según el tamaño de pantalla.
 
 El botón **Modo claro / Modo oscuro** (junto al título) cambia el tema con el ratón. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme='light']`).
+
+---
+
+## Récords
+
+Se guardan en `localStorage` (clave `tetris-records`); si el almacenamiento no está disponible el juego funciona igual, sin persistencia.
+
+- **Top 5** de puntuaciones con nombre, puntos, líneas, nivel y fecha.
+- Al terminar la partida, si la puntuación entra en el top 5 aparece un campo para el nombre (máx. 12 caracteres; vacío = «Anónimo»). Pulsar **Reiniciar** sin guardar lo registra como «Anónimo». Mientras escribes, las teclas del juego no mueven piezas.
+- La tabla se muestra en la pantalla de inicio y en Game Over; la entrada de la partida actual aparece resaltada.
+- **Mejor combo**: máximo de piezas consecutivas que eliminan líneas en una partida. **Máx. líneas**: mayor número de líneas en una partida. Ambos son récords globales persistentes.
+- El botón **Borrar récords** (con confirmación) lo vacía todo.
 
 ---
 
