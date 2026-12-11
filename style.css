@@ -307,3 +307,39 @@ kbd {
     letter-spacing: 2px;
   }
 }
+
+.pause-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.pause-menu.hidden,
+.controls-list.hidden {
+  display: none;
+}
+
+.level-select {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.level-select select {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.controls-list {
+  list-style: none;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+}

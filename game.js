@@ -68,6 +68,15 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const pauseMenu = document.getElementById('pause-menu')
+const pauseExtra = document.getElementById('pause-extra')
+const resumeBtn = document.getElementById('resume-btn')
+const controlsBtn = document.getElementById('controls-btn')
+const controlsList = document.getElementById('controls-list')
+const startLevelSelect = document.getElementById('start-level')
+
+const MAX_START_LEVEL = 10
+let startLevel = 1
 
 let gridColor = '#22222e'
 
@@ -153,7 +162,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
-    level = Math.floor(lines / 10) + 1
+    level = Math.max(startLevel, Math.floor(lines / 10) + 1)
     dropInterval = Math.max(100, 1000 - (level - 1) * 90)
     updateHUD()
   }
@@ -272,6 +281,8 @@ function endGame() {
   cancelAnimationFrame(animId)
   overlayTitle.textContent = 'GAME OVER'
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
+  pauseMenu.classList.add('hidden')
+  pauseExtra.classList.add('hidden')
   overlay.classList.remove('hidden')
   draw()
 }
@@ -281,13 +292,19 @@ function togglePause() {
   paused = !paused
   if (!paused) {
     overlay.classList.add('hidden')
+    if (document.activeElement) document.activeElement.blur()
+    dropAccum = 0
     lastTime = performance.now()
     loop(lastTime)
   } else {
     cancelAnimationFrame(animId)
     overlayTitle.textContent = 'PAUSA'
     overlayScore.textContent = ''
+    pauseMenu.classList.remove('hidden')
+    pauseExtra.classList.remove('hidden')
     overlay.classList.remove('hidden')
+    stopRepeat()
+    resumeBtn.focus()
   }
 }
 
@@ -313,16 +330,18 @@ function init() {
   board = createBoard()
   score = 0
   lines = 0
-  level = 1
+  level = startLevel
   paused = false
   gameOver = false
-  dropInterval = 1000
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90)
   dropAccum = 0
   lastTime = performance.now()
   next = randomPiece()
   spawn()
   updateHUD()
   overlay.classList.add('hidden')
+  pauseMenu.classList.add('hidden')
+  pauseExtra.classList.add('hidden')
   cancelAnimationFrame(animId)
   animId = requestAnimationFrame(loop)
 }
@@ -355,6 +374,7 @@ function handleAction(action) {
 
 const KEY_ACTIONS = {
   KeyP: 'pause',
+  Escape: 'pause',
   ArrowLeft: 'left',
   ArrowRight: 'right',
   ArrowDown: 'soft',
@@ -366,6 +386,11 @@ const KEY_ACTIONS = {
 document.addEventListener('keydown', (e) => {
   const action = KEY_ACTIONS[e.code]
   if (!action) return
+  // con el menú abierto, Espacio/Enter activan el botón enfocado
+  if (paused || gameOver) {
+    if (action === 'pause') handleAction(action)
+    return
+  }
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
@@ -396,7 +421,29 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
   )
 })
 
-restartBtn.addEventListener('click', init)
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur()
+  init()
+})
+
+for (let i = 1; i <= MAX_START_LEVEL; i++) {
+  startLevelSelect.add(new Option(i, i))
+}
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value)
+})
+
+resumeBtn.addEventListener('click', () => {
+  resumeBtn.blur()
+  togglePause()
+})
+
+controlsBtn.addEventListener('click', () => {
+  const hidden = controlsList.classList.toggle('hidden')
+  controlsBtn.setAttribute('aria-expanded', String(!hidden))
+  controlsBtn.textContent = hidden ? 'Ver controles' : 'Ocultar controles'
+  controlsBtn.blur()
+})
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
