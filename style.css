@@ -343,3 +343,8 @@ kbd {
   text-align: left;
   color: var(--text);
 }
+
+.overlay-box {
+  max-height: 100%;
+  overflow-y: auto;
+}

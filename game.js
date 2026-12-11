@@ -386,6 +386,8 @@ const KEY_ACTIONS = {
 document.addEventListener('keydown', (e) => {
   const action = KEY_ACTIONS[e.code]
   if (!action) return
+  // Esc dentro del selector solo cierra la lista
+  if (e.code === 'Escape' && e.target === startLevelSelect) return
   // con el menú abierto, Espacio/Enter activan el botón enfocado
   if (paused || gameOver) {
     if (action === 'pause') handleAction(action)
