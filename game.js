@@ -513,6 +513,7 @@ const KEY_ACTIONS = {
 document.addEventListener('keydown', (e) => {
   const action = KEY_ACTIONS[e.code]
   if (!action) return
+  if (e.target === skinSelect) skinSelect.blur() // el select no debe robar las teclas
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
