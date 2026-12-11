@@ -68,6 +68,7 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const skinSelect = document.getElementById('skin-select')
 
 let gridColor = '#22222e'
 
@@ -203,16 +204,162 @@ function updateHUD() {
   levelEl.textContent = level
 }
 
+// ---- Skins ----
+// Cada skin: { colors[], grid, bg, drawBlock(ctx,x,y,colorIndex,size,alpha) }
+// grid/bg: null = usar el tema CSS; { dark, light } = color por tema.
+function roundedRectPath(context, x, y, w, h, r) {
+  context.beginPath()
+  context.moveTo(x + r, y)
+  context.arcTo(x + w, y, x + w, y + h, r)
+  context.arcTo(x + w, y + h, x, y + h, r)
+  context.arcTo(x, y + h, x, y, r)
+  context.arcTo(x, y, x + w, y, r)
+  context.closePath()
+}
+
+const SKINS = {
+  retro: {
+    label: 'Retro',
+    colors: COLORS,
+    grid: null,
+    bg: null,
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      context.globalAlpha = alpha ?? 1
+      context.fillStyle = this.colors[colorIndex]
+      context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2)
+      // highlight
+      context.fillStyle = 'rgba(255,255,255,0.12)'
+      context.fillRect(x * size + 1, y * size + 1, size - 2, 4)
+      context.globalAlpha = 1
+    },
+  },
+  neon: {
+    label: 'Neon',
+    colors: [
+      null,
+      '#00fff2',
+      '#ffee00',
+      '#d500f9',
+      '#39ff14',
+      '#ff1744',
+      '#2979ff',
+      '#ff9100',
+    ],
+    grid: { dark: '#1a1a24', light: '#1a1a24' },
+    bg: { dark: '#05050a', light: '#05050a' },
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      const color = this.colors[colorIndex]
+      context.save()
+      context.globalAlpha = alpha ?? 1
+      context.shadowColor = color
+      context.shadowBlur = size * 0.5
+      context.strokeStyle = color
+      context.lineWidth = 2
+      context.strokeRect(x * size + 3, y * size + 3, size - 6, size - 6)
+      context.fillStyle = color
+      context.globalAlpha = (alpha ?? 1) * 0.35
+      context.fillRect(x * size + 3, y * size + 3, size - 6, size - 6)
+      context.restore()
+      // reset explícito por si el contexto quedó con sombra
+      context.shadowBlur = 0
+      context.shadowColor = 'transparent'
+      context.globalAlpha = 1
+    },
+  },
+  pastel: {
+    label: 'Pastel',
+    colors: [
+      null,
+      '#a8e6ef',
+      '#fff3b0',
+      '#d7b8f3',
+      '#b9e8c0',
+      '#f7b6b6',
+      '#b5d3f7',
+      '#fdd0a2',
+    ],
+    grid: { dark: '#2a2a3a', light: '#eceef4' },
+    bg: { dark: '#232333', light: '#fdfbff' },
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      context.globalAlpha = alpha ?? 1
+      context.fillStyle = this.colors[colorIndex]
+      roundedRectPath(context, x * size + 2, y * size + 2, size - 4, size - 4, 7)
+      context.fill()
+      context.fillStyle = 'rgba(255,255,255,0.45)'
+      roundedRectPath(context, x * size + 5, y * size + 5, size - 14, 4, 2)
+      context.fill()
+      context.globalAlpha = 1
+    },
+  },
+  pixel: {
+    label: 'Pixel art',
+    colors: [
+      null,
+      '#2bb3c4',
+      '#e6b800',
+      '#9c3fb5',
+      '#43a047',
+      '#d32f2f',
+      '#3f78d0',
+      '#ef8a17',
+    ],
+    grid: null,
+    bg: null,
+    drawBlock(context, x, y, colorIndex, size, alpha) {
+      const px = x * size
+      const py = y * size
+      const u = Math.max(2, Math.floor(size / 6)) // "píxel" de la textura
+      context.globalAlpha = alpha ?? 1
+      context.fillStyle = this.colors[colorIndex]
+      context.fillRect(px + 1, py + 1, size - 2, size - 2)
+      // textura: damero de píxeles claros y oscuros
+      for (let i = 1; i * u < size - 2; i++) {
+        for (let j = 1; j * u < size - 2; j++) {
+          if ((i + j) % 2) continue
+          context.fillStyle =
+            (i + j) % 4 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)'
+          context.fillRect(px + i * u, py + j * u, u, u)
+        }
+      }
+      // bordes: luz arriba/izquierda, sombra abajo/derecha
+      context.fillStyle = 'rgba(255,255,255,0.4)'
+      context.fillRect(px + 1, py + 1, size - 2, u)
+      context.fillRect(px + 1, py + 1, u, size - 2)
+      context.fillStyle = 'rgba(0,0,0,0.4)'
+      context.fillRect(px + 1, py + size - 1 - u, size - 2, u)
+      context.fillRect(px + size - 1 - u, py + 1, u, size - 2)
+      context.globalAlpha = 1
+    },
+  },
+}
+
+let currentSkin = 'retro'
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return
-  const color = COLORS[colorIndex]
-  context.globalAlpha = alpha ?? 1
-  context.fillStyle = color
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2)
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)'
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4)
-  context.globalAlpha = 1
+  SKINS[currentSkin].drawBlock(context, x, y, colorIndex, size, alpha)
+}
+
+function applySkin(name, persist) {
+  if (!SKINS[name]) name = 'retro'
+  currentSkin = name
+  skinSelect.value = name
+  if (persist) {
+    try {
+      localStorage.setItem('tetris-skin', name)
+    } catch (e) {}
+  }
+  const skin = SKINS[name]
+  const mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  const cssGrid = getComputedStyle(document.documentElement)
+    .getPropertyValue('--grid')
+    .trim()
+  gridColor = (skin.grid && skin.grid[mode]) || cssGrid || gridColor
+  const bg = skin.bg ? skin.bg[mode] : ''
+  canvas.style.background = bg
+  nextCanvas.style.background = bg
+  if (board) draw()
+  if (next) drawNext()
 }
 
 function drawGrid() {
@@ -401,19 +548,26 @@ restartBtn.addEventListener('click', init)
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
   else delete document.documentElement.dataset.theme
-  gridColor =
-    getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() ||
-    gridColor
   themeToggle.textContent = theme === 'light' ? '🌙 Modo oscuro' : '☀️ Modo claro'
-  if (next) drawNext()
+  applySkin(currentSkin) // recalcula grid y fondo y redibuja
 }
 
 themeToggle.addEventListener('click', () => {
   const light = document.documentElement.dataset.theme !== 'light'
   applyTheme(light ? 'light' : 'dark')
   themeToggle.blur() // evita que Space reactive el botón
-  if (paused || gameOver) draw()
 })
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value, true)
+  skinSelect.blur() // evita que Space/flechas cambien la skin
+})
+
+let savedSkin = null
+try {
+  savedSkin = localStorage.getItem('tetris-skin')
+} catch (e) {}
+if (SKINS[savedSkin]) currentSkin = savedSkin
 
 applyTheme('dark')
 
