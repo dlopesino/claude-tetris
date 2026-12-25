@@ -68,6 +68,18 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const pauseMenu = document.getElementById('pause-menu')
+const controlsView = document.getElementById('controls-view')
+const resumeBtn = document.getElementById('resume-btn')
+const pauseRestartBtn = document.getElementById('pause-restart-btn')
+const controlsBtn = document.getElementById('controls-btn')
+const controlsBackBtn = document.getElementById('controls-back-btn')
+const startLevelSelect = document.getElementById('start-level')
+
+const MAX_START_LEVEL = 15
+const RESUME_GUARD_MS = 250
+let startLevel = 1
+let inputLockedUntil = 0
 
 let gridColor = '#22222e'
 
@@ -83,6 +95,10 @@ let board,
   dropAccum,
   dropInterval,
   animId
+
+function speedForLevel(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90)
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0))
@@ -153,8 +169,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
-    level = Math.floor(lines / 10) + 1
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90)
+    level = startLevel + Math.floor(lines / 10)
+    dropInterval = speedForLevel(level)
     updateHUD()
   }
 }
@@ -272,23 +288,49 @@ function endGame() {
   cancelAnimationFrame(animId)
   overlayTitle.textContent = 'GAME OVER'
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
+  restartBtn.hidden = false
+  pauseMenu.hidden = true
+  controlsView.hidden = true
   overlay.classList.remove('hidden')
+  restartBtn.focus()
   draw()
+}
+
+function showControls(show) {
+  controlsView.hidden = !show
+  pauseMenu.hidden = show
+  overlayTitle.textContent = show ? 'CONTROLES' : 'PAUSA'
+  ;(show ? controlsBackBtn : resumeBtn).focus()
+}
+
+function pauseGame() {
+  paused = true
+  cancelAnimationFrame(animId)
+  stopRepeat()
+  overlayTitle.textContent = 'PAUSA'
+  overlayScore.textContent = ''
+  restartBtn.hidden = true
+  controlsView.hidden = true
+  pauseMenu.hidden = false
+  startLevelSelect.value = startLevel
+  overlay.classList.remove('hidden')
+  resumeBtn.focus()
+}
+
+function resumeGame() {
+  paused = false
+  overlay.classList.add('hidden')
+  if (document.activeElement) document.activeElement.blur()
+  // ignora inputs un instante para evitar movimientos accidentales al volver
+  inputLockedUntil = performance.now() + RESUME_GUARD_MS
+  lastTime = performance.now()
+  loop(lastTime)
 }
 
 function togglePause() {
   if (gameOver) return
-  paused = !paused
-  if (!paused) {
-    overlay.classList.add('hidden')
-    lastTime = performance.now()
-    loop(lastTime)
-  } else {
-    cancelAnimationFrame(animId)
-    overlayTitle.textContent = 'PAUSA'
-    overlayScore.textContent = ''
-    overlay.classList.remove('hidden')
-  }
+  if (paused) resumeGame()
+  else pauseGame()
 }
 
 function loop(ts) {
@@ -313,10 +355,14 @@ function init() {
   board = createBoard()
   score = 0
   lines = 0
-  level = 1
+  level = startLevel
   paused = false
   gameOver = false
-  dropInterval = 1000
+  dropInterval = speedForLevel(level)
+  restartBtn.hidden = false
+  pauseMenu.hidden = true
+  controlsView.hidden = true
+  inputLockedUntil = 0
   dropAccum = 0
   lastTime = performance.now()
   next = randomPiece()
@@ -332,7 +378,7 @@ function handleAction(action) {
     togglePause()
     return
   }
-  if (paused || gameOver) return
+  if (paused || gameOver || performance.now() < inputLockedUntil) return
   switch (action) {
     case 'left':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--
@@ -364,8 +410,18 @@ const KEY_ACTIONS = {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    if (paused && !controlsView.hidden) showControls(false)
+    else togglePause()
+    return
+  }
   const action = KEY_ACTIONS[e.code]
   if (!action) return
+  // con el menú abierto las teclas de juego no hacen nada (el menú conserva su comportamiento nativo)
+  if (paused || gameOver) {
+    if (action === 'pause' && paused) togglePause()
+    return
+  }
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
@@ -397,6 +453,17 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
 })
 
 restartBtn.addEventListener('click', init)
+pauseRestartBtn.addEventListener('click', init)
+resumeBtn.addEventListener('click', resumeGame)
+controlsBtn.addEventListener('click', () => showControls(true))
+controlsBackBtn.addEventListener('click', () => showControls(false))
+
+for (let i = 1; i <= MAX_START_LEVEL; i++) {
+  startLevelSelect.add(new Option(i, i))
+}
+startLevelSelect.addEventListener('change', () => {
+  startLevel = Number(startLevelSelect.value)
+})
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
