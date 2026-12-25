@@ -4,17 +4,6 @@ const COLS = 10
 const ROWS = 20
 const BLOCK = 30
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-]
-
 const PIECES = [
   null,
   [
@@ -56,6 +45,134 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800]
 
+// ---- Skins ----
+// Cada skin define su paleta (índices 1–7: I, O, T, S, Z, J, L) y cómo pintar
+// un bloque y su pieza fantasma en el cuadrado (x, y, size) en píxeles.
+// El estado del canvas lo restaura drawBlock.
+function roundedRect(context, x, y, w, h, radius) {
+  context.beginPath()
+  context.moveTo(x + radius, y)
+  context.arcTo(x + w, y, x + w, y + h, radius)
+  context.arcTo(x + w, y + h, x, y + h, radius)
+  context.arcTo(x, y + h, x, y, radius)
+  context.arcTo(x, y, x + w, y, radius)
+  context.closePath()
+}
+
+function drawRetroBlock(context, x, y, size, color) {
+  context.fillStyle = color
+  context.fillRect(x + 1, y + 1, size - 2, size - 2)
+  // highlight
+  context.fillStyle = 'rgba(255,255,255,0.12)'
+  context.fillRect(x + 1, y + 1, size - 2, 4)
+}
+
+function drawNeonBlock(context, x, y, size, color) {
+  context.shadowColor = color
+  context.shadowBlur = 14
+  context.strokeStyle = color
+  context.lineWidth = 2
+  context.strokeRect(x + 3, y + 3, size - 6, size - 6)
+  context.shadowBlur = 0
+  context.globalAlpha *= 0.35
+  context.fillStyle = color
+  context.fillRect(x + 4, y + 4, size - 8, size - 8)
+}
+
+function drawNeonGhost(context, x, y, size, color) {
+  context.globalAlpha = 0.8
+  context.shadowColor = color
+  context.shadowBlur = 6
+  context.strokeStyle = color
+  context.lineWidth = 1
+  context.strokeRect(x + 3.5, y + 3.5, size - 7, size - 7)
+}
+
+function drawPastelBlock(context, x, y, size, color) {
+  roundedRect(context, x + 1.5, y + 1.5, size - 3, size - 3, size * 0.28)
+  context.fillStyle = color
+  context.fill()
+  context.strokeStyle = 'rgba(90,60,100,0.18)'
+  context.lineWidth = 1
+  context.stroke()
+  roundedRect(context, x + 5, y + 4, size - 10, size * 0.22, size * 0.11)
+  context.fillStyle = 'rgba(255,255,255,0.45)'
+  context.fill()
+}
+
+function drawPastelGhost(context, x, y, size, color) {
+  roundedRect(context, x + 2.5, y + 2.5, size - 5, size - 5, size * 0.25)
+  context.globalAlpha = 0.3
+  context.fillStyle = color
+  context.fill()
+  context.globalAlpha = 1
+  context.strokeStyle = color
+  context.lineWidth = 2
+  context.stroke()
+  context.strokeStyle = 'rgba(90,60,100,0.25)'
+  context.stroke()
+}
+
+// Textura 7×7 sobre el bloque: l = luz, d = sombra, . = color base
+const PIXEL_TEXTURE = [
+  'llllll.',
+  'l.....d',
+  'l.ll..d',
+  'l.l...d',
+  'l...d.d',
+  'l..dd.d',
+  '.dddddd',
+]
+const PIXEL_SHADES = { l: 'rgba(255,255,255,0.45)', d: 'rgba(0,0,0,0.32)' }
+
+function drawPixelBlock(context, x, y, size, color) {
+  const unit = (size - 2) / PIXEL_TEXTURE.length
+  context.fillStyle = color
+  context.fillRect(x + 1, y + 1, size - 2, size - 2)
+  PIXEL_TEXTURE.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      const shade = PIXEL_SHADES[row[c]]
+      if (!shade) continue
+      context.fillStyle = shade
+      context.fillRect(x + 1 + c * unit, y + 1 + r * unit, unit, unit)
+    }
+  })
+}
+
+// fantasma por defecto: el propio bloque semitransparente
+function translucentGhost(block, alpha = 0.2) {
+  return (context, x, y, size, color) => {
+    context.globalAlpha = alpha
+    block(context, x, y, size, color)
+  }
+}
+
+const SKINS = {
+  retro: {
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d'],
+    block: drawRetroBlock,
+    ghost: translucentGhost(drawRetroBlock),
+  },
+  neon: {
+    colors: [null, '#00f6ff', '#fff200', '#d94cff', '#39ff14', '#ff2d55', '#3d7bff', '#ff9500'],
+    block: drawNeonBlock,
+    ghost: drawNeonGhost,
+  },
+  pastel: {
+    colors: [null, '#a8e6e8', '#fde9a6', '#d9bdf0', '#bfe8bd', '#f7b7b7', '#b9d3f7', '#fcd0a8'],
+    block: drawPastelBlock,
+    ghost: drawPastelGhost,
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffcd1f', '#a0459b', '#00b543', '#e8384f', '#5a6ee0', '#f77f00'],
+    block: drawPixelBlock,
+    ghost: translucentGhost(drawPixelBlock, 0.3),
+  },
+}
+
+const DEFAULT_SKIN = 'retro'
+const SKIN_STORAGE_KEY = 'tetris-skin'
+
 const canvas = document.getElementById('board')
 const ctx = canvas.getContext('2d')
 const nextCanvas = document.getElementById('next-canvas')
@@ -68,8 +185,10 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const skinSelect = document.getElementById('skin-select')
 
 let gridColor = '#22222e'
+let skin = SKINS[DEFAULT_SKIN]
 
 let board,
   current,
@@ -203,16 +322,12 @@ function updateHUD() {
   levelEl.textContent = level
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
+function drawBlock(context, x, y, colorIndex, size, ghost = false) {
   if (!colorIndex) return
-  const color = COLORS[colorIndex]
-  context.globalAlpha = alpha ?? 1
-  context.fillStyle = color
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2)
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)'
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4)
-  context.globalAlpha = 1
+  const paint = ghost ? skin.ghost : skin.block
+  context.save() // evita que alpha, sombra, etc. se filtren a otros dibujos
+  paint(context, x * size, y * size, size, skin.colors[colorIndex])
+  context.restore()
 }
 
 function drawGrid() {
@@ -248,7 +363,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2)
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, true)
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -366,6 +481,11 @@ const KEY_ACTIONS = {
 document.addEventListener('keydown', (e) => {
   const action = KEY_ACTIONS[e.code]
   if (!action) return
+  if (e.target === skinSelect) {
+    // las teclas del juego no deben cambiar de skin
+    e.preventDefault()
+    skinSelect.blur()
+  }
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
@@ -398,23 +518,61 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
 
 restartBtn.addEventListener('click', init)
 
-function applyTheme(theme) {
-  if (theme === 'light') document.documentElement.dataset.theme = 'light'
-  else delete document.documentElement.dataset.theme
+// Relee los colores CSS y repinta ambos canvas (también en pausa o Game Over)
+function refreshCanvases() {
   gridColor =
     getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() ||
     gridColor
+  if (!board) return // aún no ha empezado la partida
+  draw()
+  drawNext()
+}
+
+function applyTheme(theme) {
+  if (theme === 'light') document.documentElement.dataset.theme = 'light'
+  else delete document.documentElement.dataset.theme
   themeToggle.textContent = theme === 'light' ? '🌙 Modo oscuro' : '☀️ Modo claro'
-  if (next) drawNext()
+  refreshCanvases()
 }
 
 themeToggle.addEventListener('click', () => {
   const light = document.documentElement.dataset.theme !== 'light'
   applyTheme(light ? 'light' : 'dark')
   themeToggle.blur() // evita que Space reactive el botón
-  if (paused || gameOver) draw()
+})
+
+// localStorage puede no estar disponible (modo privado, cookies bloqueadas…)
+function loadSkin() {
+  try {
+    return localStorage.getItem(SKIN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function saveSkin(name) {
+  try {
+    localStorage.setItem(SKIN_STORAGE_KEY, name)
+  } catch {
+    // sin almacenamiento la preferencia solo dura esta sesión
+  }
+}
+
+function applySkin(name) {
+  const valid = Object.prototype.hasOwnProperty.call(SKINS, name) ? name : DEFAULT_SKIN
+  skin = SKINS[valid]
+  document.documentElement.dataset.skin = valid
+  skinSelect.value = valid
+  refreshCanvases()
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value)
+  saveSkin(skinSelect.value)
+  skinSelect.blur() // devuelve el teclado al juego
 })
 
 applyTheme('dark')
+applySkin(loadSkin())
 
 init()
