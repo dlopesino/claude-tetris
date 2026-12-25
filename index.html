@@ -54,6 +54,35 @@
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-box pause-box">
+        <p id="pause-title">PAUSA</p>
+        <div id="pause-main" class="menu-list">
+          <button type="button" id="resume-btn" class="menu-btn">Reanudar</button>
+          <button type="button" id="pause-restart-btn" class="menu-btn">Reiniciar</button>
+          <button type="button" id="controls-btn" class="menu-btn" aria-expanded="false">Ver controles</button>
+          <div id="controls-list" class="menu-controls hidden">
+            <ul>
+              <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+              <li><kbd>↑</kbd> o <kbd>X</kbd> rotar</li>
+              <li><kbd>↓</kbd> bajar</li>
+              <li><kbd>Space</kbd> caída</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+            </ul>
+          </div>
+          <div class="level-select">
+            <span id="start-level-label">Nivel inicial</span>
+            <div class="level-stepper" role="group" aria-labelledby="start-level-label">
+              <button type="button" id="level-dec" class="step-btn" aria-label="Bajar nivel inicial">−</button>
+              <span id="start-level" aria-live="polite">1</span>
+              <button type="button" id="level-inc" class="step-btn" aria-label="Subir nivel inicial">+</button>
+            </div>
+          </div>
+          <p class="menu-hint">Se aplica en la próxima partida</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="touch-controls">
