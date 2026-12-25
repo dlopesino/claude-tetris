@@ -51,7 +51,25 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <form id="record-form" class="record-form" hidden>
+          <label for="record-name" id="record-msg"></label>
+          <div class="record-row">
+            <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" enterkeyhint="done" />
+            <button type="submit">Guardar</button>
+          </div>
+        </form>
+
+        <section id="records" class="records">
+          <span class="label">TOP 5</span>
+          <table>
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-stats"></p>
+        </section>
+
+        <button id="restart-btn" type="button">Jugar</button>
+        <button id="reset-records-btn" class="link-btn" type="button">Borrar records</button>
       </div>
     </div>
   </div>

@@ -56,6 +56,11 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800]
 
+const RECORDS_KEY = 'tetris-records'
+const MAX_RECORDS = 5
+const MAX_NAME = 12
+const DEFAULT_NAME = 'Anónimo'
+
 const canvas = document.getElementById('board')
 const ctx = canvas.getContext('2d')
 const nextCanvas = document.getElementById('next-canvas')
@@ -68,6 +73,13 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const recordForm = document.getElementById('record-form')
+const recordMsg = document.getElementById('record-msg')
+const recordName = document.getElementById('record-name')
+const recordsSection = document.getElementById('records')
+const recordsBody = document.getElementById('records-body')
+const recordsStats = document.getElementById('records-stats')
+const resetRecordsBtn = document.getElementById('reset-records-btn')
 
 let gridColor = '#22222e'
 
@@ -82,7 +94,155 @@ let board,
   lastTime,
   dropAccum,
   dropInterval,
-  animId
+  animId,
+  started = false,
+  combo,
+  maxCombo,
+  pendingScore = null, // puntuación de la partida terminada aún sin guardar
+  savedEntry = null
+
+// ---- Records (localStorage) ----
+let storageOk = true
+let records = emptyRecords()
+
+function emptyRecords() {
+  return { top: [], bestCombo: 0, maxLines: 0 }
+}
+
+function toCount(value) {
+  return Number.isSafeInteger(value) && value > 0 ? value : 0
+}
+
+function cleanName(name) {
+  return Array.from(name.trim()).slice(0, MAX_NAME).join('') || DEFAULT_NAME
+}
+
+function sanitizeRecords(data) {
+  const top = Array.isArray(data?.top) ? data.top : []
+  return {
+    top: top
+      .filter((e) => typeof e?.name === 'string' && toCount(e.score))
+      .map((e) => ({ name: cleanName(e.name), score: e.score }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_RECORDS),
+    bestCombo: toCount(data?.bestCombo),
+    maxLines: toCount(data?.maxLines),
+  }
+}
+
+// relee siempre antes de escribir, por si hay otra pestaña abierta
+function loadRecords() {
+  if (!storageOk) return records
+  let raw
+  try {
+    raw = localStorage.getItem(RECORDS_KEY)
+  } catch {
+    storageOk = false
+    return records
+  }
+  try {
+    records = sanitizeRecords(JSON.parse(raw))
+  } catch {
+    records = emptyRecords() // datos corruptos
+  }
+  return records
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records))
+  } catch {
+    storageOk = false // a partir de aquí solo en memoria
+  }
+}
+
+function updateBests() {
+  if (maxCombo <= records.bestCombo && lines <= records.maxLines) return
+  loadRecords()
+  records.bestCombo = Math.max(records.bestCombo, maxCombo)
+  records.maxLines = Math.max(records.maxLines, lines)
+  saveRecords()
+}
+
+// posición (0-4) que ocuparía la puntuación, o -1 si no entra en el top
+function rankFor(value) {
+  if (!value) return -1
+  const i = records.top.findIndex((e) => value > e.score)
+  if (i !== -1) return i
+  return records.top.length < MAX_RECORDS ? records.top.length : -1
+}
+
+function renderRecords() {
+  const rank = rankFor(pendingScore)
+  const rows = records.top.slice()
+  if (rank !== -1) rows.splice(rank, 0, { name: '¿Tú?', score: pendingScore })
+  // tras guardar (o releer de localStorage) se localiza la fila por valor
+  const savedRank = savedEntry
+    ? rows.findIndex(
+        (e) => e.name === savedEntry.name && e.score === savedEntry.score
+      )
+    : -1
+  const highlight = rank !== -1 ? rank : savedRank
+
+  recordsBody.replaceChildren(
+    ...rows.slice(0, MAX_RECORDS).map((entry, i) => {
+      const tr = document.createElement('tr')
+      if (i === highlight) tr.className = 'current'
+      for (const text of [`${i + 1}.`, entry.name, entry.score.toLocaleString()]) {
+        const td = document.createElement('td')
+        td.textContent = text
+        tr.append(td)
+      }
+      return tr
+    })
+  )
+  if (!rows.length) {
+    const td = document.createElement('td')
+    td.textContent = 'Sin records todavía'
+    recordsBody.insertRow().append(td)
+  }
+
+  recordsStats.textContent = `Mejor combo: ${records.bestCombo} · Máx. líneas: ${records.maxLines}`
+  recordForm.hidden = rank === -1
+  if (rank !== -1) recordMsg.textContent = `¡Entras en el top 5! Puesto ${rank + 1}`
+}
+
+function saveScore(e) {
+  e.preventDefault()
+  if (pendingScore === null) return // no guardar dos veces la misma partida
+  loadRecords()
+  const rank = rankFor(pendingScore)
+  if (rank !== -1) {
+    savedEntry = { name: cleanName(recordName.value), score: pendingScore }
+    records.top.splice(rank, 0, savedEntry)
+    records.top.length = Math.min(records.top.length, MAX_RECORDS)
+    saveRecords()
+  }
+  pendingScore = null
+  recordName.blur()
+  renderRecords()
+}
+
+function resetRecords() {
+  if (!confirm('¿Borrar todos los records?')) return
+  records = emptyRecords()
+  savedEntry = null
+  saveRecords()
+  renderRecords()
+}
+
+// mode: 'start' | 'pause' | 'over'
+function showOverlay(mode, title, text) {
+  overlay.dataset.mode = mode
+  overlayTitle.textContent = title
+  overlayScore.textContent = text
+  restartBtn.textContent = mode === 'start' ? 'Jugar' : 'Reiniciar'
+  recordsSection.hidden = resetRecordsBtn.hidden = mode === 'pause'
+  if (mode === 'pause') recordForm.hidden = true
+  else renderRecords()
+  overlay.classList.remove('hidden')
+  overlay.scrollTop = 0
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0))
@@ -157,6 +317,7 @@ function clearLines() {
     dropInterval = Math.max(100, 1000 - (level - 1) * 90)
     updateHUD()
   }
+  return cleared
 }
 
 function ghostY() {
@@ -184,7 +345,10 @@ function softDrop() {
 
 function lockPiece() {
   merge()
-  clearLines()
+  // combo: piezas consecutivas que limpian al menos una línea
+  combo = clearLines() ? combo + 1 : 0
+  maxCombo = Math.max(maxCombo, combo)
+  updateBests()
   spawn()
 }
 
@@ -240,8 +404,8 @@ function draw() {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) drawBlock(ctx, c, r, board[r][c], BLOCK)
 
-  // tras Game Over solo se muestra el tablero (la pieza nueva colisiona)
-  if (gameOver) return
+  // antes de empezar y tras Game Over solo se muestra el tablero
+  if (!started || gameOver) return
 
   // ghost
   const gy = ghostY()
@@ -270,14 +434,22 @@ function drawNext() {
 function endGame() {
   gameOver = true
   cancelAnimationFrame(animId)
-  overlayTitle.textContent = 'GAME OVER'
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
-  overlay.classList.remove('hidden')
+  pendingScore = score
+  recordName.value = ''
+  loadRecords()
+  showOverlay(
+    'over',
+    'GAME OVER',
+    `Puntuación: ${score.toLocaleString()}\nLíneas: ${lines} · Combo máx.: ${maxCombo}`
+  )
+  // sin autofocus en táctil: abriría el teclado y taparía la tabla
+  if (!recordForm.hidden && matchMedia('(pointer: fine)').matches)
+    recordName.focus()
   draw()
 }
 
 function togglePause() {
-  if (gameOver) return
+  if (!started || gameOver) return
   paused = !paused
   if (!paused) {
     overlay.classList.add('hidden')
@@ -285,9 +457,7 @@ function togglePause() {
     loop(lastTime)
   } else {
     cancelAnimationFrame(animId)
-    overlayTitle.textContent = 'PAUSA'
-    overlayScore.textContent = ''
-    overlay.classList.remove('hidden')
+    showOverlay('pause', 'PAUSA', '')
   }
 }
 
@@ -316,6 +486,12 @@ function init() {
   level = 1
   paused = false
   gameOver = false
+  started = true
+  combo = 0
+  maxCombo = 0
+  pendingScore = null
+  savedEntry = null
+  document.activeElement?.blur()
   dropInterval = 1000
   dropAccum = 0
   lastTime = performance.now()
@@ -332,7 +508,7 @@ function handleAction(action) {
     togglePause()
     return
   }
-  if (paused || gameOver) return
+  if (!started || paused || gameOver) return
   switch (action) {
     case 'left':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--
@@ -364,6 +540,8 @@ const KEY_ACTIONS = {
 }
 
 document.addEventListener('keydown', (e) => {
+  // fuera de la partida (o escribiendo el nombre) las teclas no son controles
+  if (!started || gameOver || e.target instanceof HTMLInputElement) return
   const action = KEY_ACTIONS[e.code]
   if (!action) return
   if (e.code === 'Space') e.preventDefault()
@@ -397,6 +575,8 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
 })
 
 restartBtn.addEventListener('click', init)
+recordForm.addEventListener('submit', saveScore)
+resetRecordsBtn.addEventListener('click', resetRecords)
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
@@ -412,9 +592,14 @@ themeToggle.addEventListener('click', () => {
   const light = document.documentElement.dataset.theme !== 'light'
   applyTheme(light ? 'light' : 'dark')
   themeToggle.blur() // evita que Space reactive el botón
-  if (paused || gameOver) draw()
+  if (!started || paused || gameOver) draw()
 })
 
 applyTheme('dark')
 
-init()
+// pantalla de inicio
+board = createBoard()
+draw()
+loadRecords()
+showOverlay('start', 'RECORDS', '')
+restartBtn.focus()
