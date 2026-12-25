@@ -17,6 +17,7 @@
   --overlay-bg: rgba(10, 10, 20, 0.75);
   --danger: #e57373;
   --btn-text: #0f0f17;
+  --canvas-bg: var(--board-bg);
 }
 
 [data-theme='light'] {
@@ -37,6 +38,202 @@
   --overlay-bg: rgba(242, 244, 248, 0.8);
   --danger: #c62828;
   --btn-text: #ffffff;
+}
+
+/* ---- Skins (retro = temas de arriba) ----
+   Los bloques [data-skin] van después de [data-theme] para poder sobrescribirlo;
+   la variante clara de cada skin usa ambos atributos. */
+
+/* Neon: tablero negro también en modo claro */
+[data-skin='neon'] {
+  --bg: #000000;
+  --text: #e8faff;
+  --accent: #00f6ff;
+  --accent-hover: #8afaff;
+  --accent-shadow: rgba(0, 246, 255, 0.8);
+  --board-bg: #07070c;
+  --canvas-bg: #000000;
+  --border: #00a8b5;
+  --grid: #14222a;
+  --label: #d94cff;
+  --muted: #9fb8c0;
+  --kbd-bg: #0c0c16;
+  --kbd-border: #d94cff;
+  --kbd-text: #e8faff;
+  --board-shadow: rgba(0, 246, 255, 0.35);
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --danger: #ff2d55;
+  --btn-text: #000000;
+}
+
+[data-skin='neon'][data-theme='light'] {
+  --bg: #f4f2fb;
+  --text: #17132a;
+  --accent: #8a12b8;
+  --accent-hover: #6c0c92;
+  --accent-shadow: rgba(217, 76, 255, 0.55);
+  --board-bg: #ffffff;
+  --border: #b45fd6;
+  --label: #00707a;
+  --muted: #453f5c;
+  --kbd-bg: #ffffff;
+  --kbd-text: #17132a;
+  --board-shadow: rgba(217, 76, 255, 0.4);
+  --btn-text: #ffffff;
+}
+
+/* el overlay cae sobre el tablero negro: colores de neon oscuro siempre */
+[data-skin='neon'] .overlay {
+  --accent: #00f6ff;
+  --accent-hover: #8afaff;
+  --danger: #ff4d6d;
+  --btn-text: #000000;
+  --text: #e8faff;
+  --muted: #9fb8c0;
+  --board-bg: #07070c;
+  --border: #00a8b5;
+  --kbd-bg: #0c0c16;
+  --kbd-border: #d94cff;
+  --kbd-text: #e8faff;
+  color: var(--text);
+}
+
+[data-skin='neon'] .value {
+  text-shadow: 0 0 8px var(--accent-shadow);
+}
+
+/* Pastel */
+[data-skin='pastel'] {
+  --bg: #2e2a3d;
+  --text: #f3ecfa;
+  --accent: #f5b8d0;
+  --accent-hover: #ffd0e2;
+  --accent-shadow: rgba(245, 184, 208, 0.45);
+  --board-bg: #393449;
+  --border: #575070;
+  --grid: #443e57;
+  --label: #b9aed6;
+  --muted: #cfc6e3;
+  --kbd-bg: #443e57;
+  --kbd-border: #6a6286;
+  --kbd-text: #f3ecfa;
+  --board-shadow: rgba(20, 15, 35, 0.4);
+  --overlay-bg: rgba(46, 42, 61, 0.8);
+  --danger: #ffa8a8;
+  --btn-text: #2e2a3d;
+}
+
+[data-skin='pastel'][data-theme='light'] {
+  --bg: #fdf0f5;
+  --text: #4a3b57;
+  --accent: #8e5aa8;
+  --accent-hover: #744589;
+  --accent-shadow: rgba(142, 90, 168, 0.25);
+  --board-bg: #fffafd;
+  --border: #e8cfe0;
+  --grid: #f4e6ef;
+  --label: #86678f;
+  --muted: #6e5a7a;
+  --kbd-bg: #f6e3ee;
+  --kbd-border: #dfc0d4;
+  --kbd-text: #4a3b57;
+  --board-shadow: rgba(142, 90, 168, 0.18);
+  --overlay-bg: rgba(253, 240, 245, 0.82);
+  --danger: #b8405e;
+  --btn-text: #ffffff;
+}
+
+[data-skin='pastel'] #board,
+[data-skin='pastel'] #next-canvas,
+[data-skin='pastel'] .overlay {
+  border-radius: 16px;
+}
+
+[data-skin='pastel'] #restart-btn,
+[data-skin='pastel'] .menu-btn,
+[data-skin='pastel'] .step-btn,
+[data-skin='pastel'] .touch-controls button {
+  border-radius: 20px;
+}
+
+[data-skin='pastel'] kbd {
+  border-radius: 8px;
+}
+
+/* Pixel art */
+[data-skin='pixel'] {
+  --bg: #1d2b53;
+  --text: #fff1e8;
+  --accent: #ffcd1f;
+  --accent-hover: #ffe27a;
+  --accent-shadow: #7e2553;
+  --board-bg: #0e1530;
+  --border: #c2c3c7;
+  --grid: #1b2446;
+  --label: #ff9db4;
+  --muted: #c2c3c7;
+  --kbd-bg: #0e1530;
+  --kbd-border: #c2c3c7;
+  --kbd-text: #fff1e8;
+  --board-shadow: rgba(0, 0, 0, 0.55);
+  --overlay-bg: rgba(14, 21, 48, 0.85);
+  --danger: #ff6c7f;
+  --btn-text: #0e1530;
+}
+
+[data-skin='pixel'][data-theme='light'] {
+  --bg: #fff1e8;
+  --text: #1d2b53;
+  --accent: #a3245c;
+  --accent-hover: #7e1a46;
+  --accent-shadow: #ffc2a1;
+  --board-bg: #ffffff;
+  --border: #1d2b53;
+  --grid: #e9e2e6;
+  --label: #5f574f;
+  --muted: #443f5a;
+  --kbd-bg: #ffffff;
+  --kbd-border: #1d2b53;
+  --kbd-text: #1d2b53;
+  --board-shadow: rgba(29, 43, 83, 0.3);
+  --overlay-bg: rgba(255, 241, 232, 0.85);
+  --danger: #b0103a;
+  --btn-text: #ffffff;
+}
+
+[data-skin='pixel'] body,
+[data-skin='pixel'] button,
+[data-skin='pixel'] input,
+[data-skin='pixel'] select {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+}
+
+[data-skin='pixel'] .title {
+  text-shadow: 0.1em 0.1em 0 var(--accent-shadow);
+}
+
+[data-skin='pixel'] #board,
+[data-skin='pixel'] #next-canvas,
+[data-skin='pixel'] .overlay,
+[data-skin='pixel'] #restart-btn,
+[data-skin='pixel'] .theme-toggle,
+[data-skin='pixel'] .skin-select,
+[data-skin='pixel'] .touch-controls button,
+[data-skin='pixel'] kbd,
+[data-skin='pixel'] .menu-controls,
+[data-skin='pixel'] .menu-controls kbd,
+[data-skin='pixel'] .menu-btn,
+[data-skin='pixel'] .step-btn,
+[data-skin='pixel'] #record-name,
+[data-skin='pixel'] .record-row button {
+  border-radius: 0;
+}
+
+[data-skin='pixel'] #board,
+[data-skin='pixel'] #next-canvas {
+  box-shadow: 6px 6px 0 var(--board-shadow);
+  image-rendering: pixelated;
 }
 
 *, *::before, *::after {
@@ -95,7 +292,7 @@ body {
   width: min(300px, calc((100dvh - 130px) / 2));
   height: auto;
   border: 1px solid var(--border);
-  background: var(--board-bg);
+  background: var(--canvas-bg);
   border-radius: 4px;
   box-shadow: 0 0 40px var(--board-shadow);
 }
@@ -133,7 +330,7 @@ body {
 #next-canvas {
   display: block;
   border: 1px solid var(--border);
-  background: var(--board-bg);
+  background: var(--canvas-bg);
   border-radius: 4px;
 }
 
@@ -446,8 +643,15 @@ kbd {
   color: var(--muted);
 }
 
-/* ---- Toggle de tema ---- */
-.theme-toggle {
+/* ---- Toggle de tema y selector de skin ---- */
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle,
+.skin-select {
   background: var(--board-bg);
   color: var(--text);
   border: 1px solid var(--border);
@@ -459,7 +663,8 @@ kbd {
   transition: background 0.2s, color 0.2s;
 }
 
-.theme-toggle:hover {
+.theme-toggle:hover,
+.skin-select:hover {
   border-color: var(--accent);
 }
 
@@ -505,13 +710,29 @@ kbd {
     padding: 8px;
     justify-content: flex-start;
   }
-  .title {
-    font-size: 26px;
-    letter-spacing: 6px;
-    padding-left: 6px;
-  }
   .top-bar {
     margin-bottom: 10px;
+    gap: 6px 8px;
+  }
+  /* cabecera en una sola fila para no quitar alto al tablero */
+  .title {
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding-left: 0;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .theme-toggle,
+  .skin-select {
+    padding: 6px 6px;
+    font-size: 11px;
+  }
+  /* la monoespaciada es más ancha: reducir para que quepa a 320px */
+  [data-skin='pixel'] .theme-toggle,
+  [data-skin='pixel'] .skin-select {
+    padding: 6px 4px;
+    font-size: 10px;
   }
   .game-container {
     gap: 10px;

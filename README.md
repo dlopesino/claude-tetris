@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
+- **Skins**: Retro, Neon, Pastel y Pixel art, seleccionables junto al título y recordadas entre sesiones.
 - **Menú de pausa** (reanudar, reiniciar, controles, nivel inicial) y **Game Over** con opción de reinicio.
 - **Pantalla de inicio**: la partida empieza al pulsar **Jugar**.
 - **Tabla de records local** (top 5 con nombre, mejor combo y máximo de líneas).
@@ -109,6 +110,22 @@ Después abre `http://localhost:8000` en el navegador.
 
 El botón **Modo claro / Modo oscuro** (junto al título) cambia el tema con el ratón. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme='light']`).
 
+## Skins
+
+El selector junto al título cambia la apariencia completa (tablero, vista previa, pieza fantasma, cuadrícula y página) sin recargar, también en pausa o Game Over.
+
+| Skin      | Aspecto                                             |
+| --------- | --------------------------------------------------- |
+| Retro     | Bloques cuadrados y colores planos (por defecto)    |
+| Neon      | Fondo negro y brillo (`shadowBlur`)                 |
+| Pastel    | Colores suaves y bordes redondeados                 |
+| Pixel art | Textura pixelada sobre cada bloque                  |
+
+- Cada skin se combina con el modo claro/oscuro. En **Neon** el tablero y la vista previa son siempre negros; el modo claro solo aclara la página.
+- La skin se guarda en `localStorage` (`tetris-skin`). Un valor no válido o un almacenamiento no disponible dejan **Retro**.
+- Las teclas del juego (flechas, `X`, `Espacio`, `P`) nunca cambian la skin, aunque el selector tenga el foco.
+- Para añadir o ajustar una skin: entrada en `SKINS` (`game.js`: paleta, `block`, `ghost`), `<option>` en `index.html` y bloque `[data-skin='…']` en `style.css`.
+
 ---
 
 ## Cómo funciona
@@ -120,6 +137,7 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
+- Una cabecera con el título, el botón de modo claro/oscuro y el selector de skin.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
 - Un overlay para la pantalla de inicio y **GAME OVER**, y otro con el menú de **PAUSA**.
 
@@ -139,7 +157,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel inicial es elegible y sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja según la skin (semitransparente o como contorno).
 
 ### Flujo del juego
 
@@ -198,7 +216,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Paleta y forma de dibujo de cada skin    | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
