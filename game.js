@@ -4,16 +4,103 @@ const COLS = 10
 const ROWS = 20
 const BLOCK = 30
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-]
+// ---- Skins: paleta + función de dibujo por tema visual ----
+function roundRectPath(context, x, y, w, h, r) {
+  context.beginPath()
+  context.moveTo(x + r, y)
+  context.arcTo(x + w, y, x + w, y + h, r)
+  context.arcTo(x + w, y + h, x, y + h, r)
+  context.arcTo(x, y + h, x, y, r)
+  context.arcTo(x, y, x + w, y, r)
+  context.closePath()
+}
+
+function drawRetro(context, x, y, size, color) {
+  context.fillStyle = color
+  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2)
+  context.fillStyle = 'rgba(255,255,255,0.12)'
+  context.fillRect(x * size + 1, y * size + 1, size - 2, 4)
+}
+
+function drawNeon(context, x, y, size, color) {
+  const px = x * size + 3
+  const py = y * size + 3
+  const s = size - 6
+  context.shadowColor = color
+  context.shadowBlur = 12
+  context.fillStyle = 'rgba(0,0,0,0.85)'
+  context.fillRect(px, py, s, s)
+  context.strokeStyle = color
+  context.lineWidth = 2
+  context.strokeRect(px, py, s, s)
+  context.shadowBlur = 0
+  context.fillStyle = color
+  context.globalAlpha *= 0.35
+  context.fillRect(px + 3, py + 3, s - 6, s - 6)
+}
+
+function drawPastel(context, x, y, size, color) {
+  const px = x * size + 2
+  const py = y * size + 2
+  const s = size - 4
+  roundRectPath(context, px, py, s, s, size * 0.28)
+  context.fillStyle = color
+  context.fill()
+  context.strokeStyle = 'rgba(255,255,255,0.7)'
+  context.lineWidth = 2
+  roundRectPath(context, px + 3, py + 3, s - 6, s * 0.4, size * 0.15)
+  context.stroke()
+}
+
+function drawPixel(context, x, y, size, color) {
+  const px = x * size
+  const py = y * size
+  const cell = Math.max(2, Math.round(size / 6))
+  context.fillStyle = color
+  context.fillRect(px + 1, py + 1, size - 2, size - 2)
+  // textura: tablero de ajedrez sutil en tonos claro/oscuro
+  const n = Math.floor((size - 2) / cell)
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if ((i + j) % 2) continue
+      context.fillStyle = 'rgba(0,0,0,0.18)'
+      context.fillRect(px + 1 + i * cell, py + 1 + j * cell, cell, cell)
+    }
+  }
+  // bisel píxel
+  context.fillStyle = 'rgba(255,255,255,0.55)'
+  context.fillRect(px + 1, py + 1, size - 2, cell)
+  context.fillRect(px + 1, py + 1, cell, size - 2)
+  context.fillStyle = 'rgba(0,0,0,0.5)'
+  context.fillRect(px + 1, py + size - 1 - cell, size - 2, cell)
+  context.fillRect(px + size - 1 - cell, py + 1, cell, size - 2)
+}
+
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d'],
+    draw: drawRetro,
+  },
+  neon: {
+    name: 'Neón',
+    colors: [null, '#00fff2', '#fff200', '#d400ff', '#39ff14', '#ff073a', '#2d6bff', '#ff8c00'],
+    draw: drawNeon,
+    grid: '#1a1a24',
+  },
+  pastel: {
+    name: 'Pastel',
+    colors: [null, '#a8e6ef', '#fff1b8', '#d9b8f0', '#b8e6c1', '#f5b8b8', '#b8d4f5', '#fbd3a8'],
+    draw: drawPastel,
+  },
+  pixel: {
+    name: 'Pixel art',
+    colors: [null, '#29b6f6', '#fdd835', '#ab47bc', '#66bb6a', '#ef5350', '#5c6bc0', '#ff9800'],
+    draw: drawPixel,
+  },
+}
+const SKIN_KEY = 'tetris-skin'
+let currentSkin = 'retro'
 
 const PIECES = [
   null,
@@ -92,8 +179,10 @@ const panelStats = document.getElementById('panel-records-stats')
 
 const RECORDS_KEY = 'tetris-records'
 const TOP_SIZE = 5
+const skinSelect = document.getElementById('skin-select')
 
 let gridColor = '#22222e'
+let themeGridColor = gridColor
 
 let board,
   current,
@@ -241,14 +330,11 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return
-  const color = COLORS[colorIndex]
+  const skin = SKINS[currentSkin]
+  context.save()
   context.globalAlpha = alpha ?? 1
-  context.fillStyle = color
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2)
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)'
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4)
-  context.globalAlpha = 1
+  skin.draw(context, x, y, size, skin.colors[colorIndex])
+  context.restore()
 }
 
 function drawGrid() {
@@ -643,9 +729,10 @@ startLevelSelect.addEventListener('change', () => {
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
   else delete document.documentElement.dataset.theme
-  gridColor =
+  themeGridColor =
     getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() ||
-    gridColor
+    themeGridColor
+  gridColor = SKINS[currentSkin].grid || themeGridColor
   themeToggle.textContent = theme === 'light' ? '🌙 Modo oscuro' : '☀️ Modo claro'
   if (next) drawNext()
 }
@@ -657,6 +744,34 @@ themeToggle.addEventListener('click', () => {
   if (paused || gameOver) draw()
 })
 
+function applySkin(name) {
+  if (!SKINS[name]) name = 'retro'
+  currentSkin = name
+  document.documentElement.dataset.skin = name
+  skinSelect.value = name
+  gridColor = SKINS[name].grid || themeGridColor
+  if (next) drawNext()
+  if (board && (paused || gameOver)) draw()
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value)
+  try {
+    localStorage.setItem(SKIN_KEY, currentSkin)
+  } catch (e) {}
+  skinSelect.blur() // evita que Space reactive el selector
+})
+
+let savedSkin = null
+try {
+  savedSkin = localStorage.getItem(SKIN_KEY)
+} catch (e) {}
+
+skinSelect.innerHTML = Object.entries(SKINS)
+  .map(([id, s]) => `<option value="${id}">${s.name}</option>`)
+  .join('')
+
 applyTheme('dark')
+applySkin(savedSkin)
 
 init()
