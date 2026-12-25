@@ -43,6 +43,22 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
 - **Menú de pausa** (reanudar, reiniciar, controles, nivel inicial) y **Game Over** con opción de reinicio.
+- **Pantalla de inicio**: la partida empieza al pulsar **Jugar**.
+- **Tabla de records local** (top 5 con nombre, mejor combo y máximo de líneas).
+
+---
+
+## Records
+
+Se guardan en `localStorage` (clave `tetris-records`), así que son propios de cada navegador.
+
+- El **top 5** se muestra en la pantalla de inicio y en Game Over. Si la puntuación entra, se resalta su fila y aparece un campo de nombre (máx. 12 caracteres; `Anónimo` si se deja vacío). `Enter` o **Guardar** la registran, una sola vez por partida. Si reinicias sin guardar, se descarta. Una puntuación de 0 no entra, y con la tabla llena hay que superar (no igualar) la última.
+- **Combo**: piezas consecutivas que limpian al menos una línea; una pieza que no limpia lo reinicia. No afecta a la puntuación.
+- **Mejor combo** y **máx. líneas** son los récords de una sola partida y se actualizan durante el juego, aunque no guardes la puntuación.
+- **Borrar records** (con confirmación) elimina el top 5 y ambas marcas.
+- Si `localStorage` no está disponible, los records duran hasta recargar la página; si los datos están corruptos, se ignoran.
+
+Mientras no hay partida en curso (inicio y Game Over), el teclado y los botones táctiles no controlan el juego.
 
 ---
 
@@ -105,7 +121,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para **GAME OVER** y otro con el menú de **PAUSA**.
+- Un overlay para la pantalla de inicio y **GAME OVER**, y otro con el menú de **PAUSA**.
 
 ### 2. `style.css`
 
@@ -128,6 +144,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga de la página → pantalla de inicio (records) → botón Jugar
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()

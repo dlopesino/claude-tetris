@@ -173,6 +173,11 @@ kbd {
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
+  overflow-y: auto;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .overlay.hidden {
@@ -185,6 +190,9 @@ kbd {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  margin: auto; /* centra sin recortar cuando hay scroll */
+  padding: 8px;
+  max-width: 100%;
 }
 
 #overlay-title {
@@ -194,14 +202,110 @@ kbd {
   color: var(--danger);
 }
 
+.overlay[data-mode='start'] #overlay-title {
+  color: var(--accent);
+}
+
 #overlay-score {
   font-family: 'Courier New', Courier, monospace;
   font-size: 14px;
   color: var(--accent);
+  white-space: pre-line;
+}
+
+#overlay-score:empty {
+  display: none;
+}
+
+/* ---- Records ---- */
+.records,
+.record-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 240px;
+  max-width: 100%;
+}
+
+.records table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.records td {
+  padding: 2px 6px;
+  text-align: left;
+  white-space: pre;
+}
+
+.records td:last-child:not(:only-child) {
+  text-align: right;
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+}
+
+.records td:only-child {
+  text-align: center;
+  color: var(--muted);
+}
+
+.records tr.current {
+  background: var(--accent);
+  color: var(--btn-text);
+}
+
+#records-stats {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#record-msg {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.record-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+#record-name {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 16px; /* evita el zoom automático en iOS */
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  user-select: text;
+}
+
+.record-row button {
+  padding: 6px 12px;
+  background: var(--accent);
+  color: var(--btn-text);
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 #restart-btn {
-  margin-top: 8px;
   background: var(--accent);
   color: var(--btn-text);
   border: none;
