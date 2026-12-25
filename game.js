@@ -171,8 +171,7 @@ const overlayRecord = document.getElementById('overlay-record')
 const nameForm = document.getElementById('name-form')
 const nameInput = document.getElementById('name-input')
 const recordsBox = document.getElementById('records')
-const recordsList = document.getElementById('records-list')
-const recordsStats = document.getElementById('records-stats')
+const recordsBody = document.getElementById('records-body')
 const resetRecordsBtn = document.getElementById('reset-records')
 const panelList = document.getElementById('panel-records-list')
 const panelStats = document.getElementById('panel-records-stats')
@@ -199,6 +198,7 @@ let board,
   started = false,
   combo,
   bestCombo,
+  bestClear,
   pending
 
 function speedForLevel(lvl) {
@@ -274,6 +274,7 @@ function clearLines() {
   if (cleared) {
     combo++
     bestCombo = Math.max(bestCombo, combo)
+    bestClear = Math.max(bestClear, cleared)
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
     level = startLevel + Math.floor(lines / 10)
@@ -449,23 +450,53 @@ function fillList(listEl, rows) {
   }
 }
 
+function renderTable(highlightIdx) {
+  const rec = loadRecords()
+  recordsBody.textContent = ''
+  if (!rec.top.length) {
+    const tr = document.createElement('tr')
+    const td = document.createElement('td')
+    td.colSpan = 6
+    td.className = 'empty'
+    td.textContent = 'Sin records todavía'
+    tr.appendChild(td)
+    recordsBody.appendChild(tr)
+    return
+  }
+  for (let i = 0; i < rec.top.length; i++) {
+    const e = rec.top[i]
+    const cells = [
+      String(i + 1),
+      String(e.name),
+      (Number(e.score) || 0).toLocaleString(),
+      String(Number(e.lines) || 0),
+      (Number(e.best) || 0) + 'L',
+      (Number(e.combo) || 0) + 'x',
+    ]
+    const tr = document.createElement('tr')
+    if (i === highlightIdx) tr.className = 'highlight'
+    const cls = ['rank', 'name', 'pts', '', '', '']
+    for (let k = 0; k < cells.length; k++) {
+      const td = document.createElement('td')
+      if (cls[k]) td.className = cls[k]
+      td.textContent = cells[k]
+      tr.appendChild(td)
+    }
+    recordsBody.appendChild(tr)
+  }
+}
+
 function renderRecords() {
   try {
     const rec = loadRecords()
     const rows = []
     for (let i = 0; i < rec.top.length; i++)
-      rows.push({ name: rec.top[i].name, score: rec.top[i].score, mine: false })
-    if (pending) rows.splice(pending.pos, 0, { name: '', score: pending.score, mine: true })
-    const top = rows.slice(0, TOP_SIZE)
-    const stats = 'Mejor combo: ' + rec.bestCombo + ' · Líneas máx.: ' + rec.maxLines
-    fillList(recordsList, top)
-    fillList(panelList, top)
-    recordsStats.textContent = stats
+      rows.push({ name: rec.top[i].name, score: rec.top[i].score })
+    fillList(panelList, rows)
     panelStats.textContent = 'Mejor combo: ' + rec.bestCombo + '\nLíneas máx.: ' + rec.maxLines
   } catch (err) {
     // nunca romper el juego por los records; mostrar el error en pantalla
     panelStats.textContent = 'Error records: ' + err.message
-    recordsStats.textContent = 'Error records: ' + err.message
   }
 }
 
@@ -473,25 +504,30 @@ function commitPending() {
   if (!pending) return
   const rec = loadRecords()
   const name = nameInput.value.trim() || 'Anónimo'
-  rec.top.splice(pending.pos, 0, { name, score: pending.score })
+  rec.top.splice(pending.pos, 0, {
+    name,
+    score: pending.score,
+    lines: pending.lines,
+    best: pending.best,
+    combo: pending.combo,
+  })
   rec.top = rec.top.slice(0, TOP_SIZE)
   saveRecords(rec)
+  const idx = pending.pos
   pending = null
   nameForm.classList.add('hidden')
-  overlayRecord.textContent = '¡Guardado!'
+  recordsBox.classList.remove('hidden')
+  renderTable(idx)
   renderRecords()
 }
 
 function showOverlay(opts) {
-  const title = opts.title
-  const scoreText = opts.scoreText || ''
-  const showRecords = opts.showRecords
-  overlayTitle.textContent = title
-  overlayScore.textContent = scoreText
+  overlayTitle.textContent = opts.title
+  overlayScore.textContent = opts.scoreText || ''
   overlayRecord.classList.add('hidden')
   nameForm.classList.add('hidden')
-  recordsBox.classList.toggle('hidden', !showRecords)
-  if (showRecords) renderRecords()
+  recordsBox.classList.add('hidden')
+  resetRecordsBtn.classList.toggle('hidden', !opts.showRecords)
   overlay.classList.remove('hidden')
 }
 
@@ -506,10 +542,12 @@ function endGame() {
   saveRecords(rec)
 
   const pos = recordPosition(rec, score)
-  pending = pos >= 0 ? { pos, score } : null
+  pending = pos >= 0 ? { pos, score, lines, best: bestClear, combo: bestCombo } : null
   showOverlay({
     title: 'GAME OVER',
-    scoreText: `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo: ${bestCombo}`,
+    scoreText:
+      score.toLocaleString() + ' pts · ' + lines + ' líneas · mejor ' + bestClear +
+      'L · combo ' + bestCombo + 'x',
     showRecords: true,
   })
   overlayTitle.classList.add('danger')
@@ -518,12 +556,16 @@ function endGame() {
   pauseMenu.hidden = true
   controlsView.hidden = true
   if (pending) {
-    overlayRecord.textContent = `¡Nuevo récord! Puesto #${pos + 1}`
+    // nuevo récord: pedir nombre; la tabla se muestra al guardar
     overlayRecord.classList.remove('hidden')
     nameForm.classList.remove('hidden')
     nameInput.value = ''
     nameInput.focus()
+  } else {
+    renderTable(-1)
+    recordsBox.classList.remove('hidden')
   }
+  renderRecords()
   draw()
 }
 
@@ -543,6 +585,7 @@ function pauseGame() {
   overlayScore.textContent = ''
   restartBtn.hidden = true
   recordsBox.classList.add('hidden')
+  resetRecordsBtn.classList.add('hidden')
   overlayRecord.classList.add('hidden')
   nameForm.classList.add('hidden')
   controlsView.hidden = true
@@ -590,6 +633,7 @@ function init() {
   started = true
   combo = 0
   bestCombo = 0
+  bestClear = 0
   pending = null
   board = createBoard()
   score = 0
@@ -710,6 +754,7 @@ resetRecordsBtn.addEventListener('click', () => {
     localStorage.removeItem(RECORDS_KEY)
   } catch (err) {}
   renderRecords()
+  if (!recordsBox.classList.contains('hidden')) renderTable(-1)
   resetRecordsBtn.blur()
 })
 
