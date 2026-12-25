@@ -43,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de records local** (`localStorage`, clave `tetris-records`): top 5 con nombre del jugador (campo de texto al Game Over), visible desde el inicio en el panel lateral (ventana fija de 3 filas con scroll, también en móvil) y en el overlay de Game Over. La puntuación actual se resalta si entra en el top. Muestra también el **mejor combo** (máx. de piezas consecutivas que limpian líneas) y las **líneas máximas** en una partida. El botón _Resetear records_ borra todo.
 
 ---
 

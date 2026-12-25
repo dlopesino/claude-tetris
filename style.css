@@ -17,6 +17,9 @@
   --overlay-bg: rgba(10, 10, 20, 0.75);
   --danger: #e57373;
   --btn-text: #0f0f17;
+  --gold: #f5c542;
+  --silver: #b4bccb;
+  --bronze: #d08c52;
 }
 
 [data-theme='light'] {
@@ -37,6 +40,9 @@
   --overlay-bg: rgba(242, 244, 248, 0.8);
   --danger: #c62828;
   --btn-text: #ffffff;
+  --gold: #d9a400;
+  --silver: #8a93a6;
+  --bronze: #b06a2c;
 }
 
 *, *::before, *::after {
@@ -105,7 +111,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   padding-top: 4px;
 }
 
@@ -113,6 +119,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.panel-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .label {
@@ -132,6 +144,8 @@ body {
 
 #next-canvas {
   display: block;
+  width: 100px;
+  height: 100px;
   border: 1px solid var(--border);
   background: var(--board-bg);
   border-radius: 4px;
@@ -142,14 +156,22 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
 }
 
 .controls li {
   font-size: 12px;
   color: var(--muted);
-  display: flex;
+  display: grid;
+  grid-template-columns: 78px 1fr;
   align-items: center;
+  gap: 8px;
+}
+
+.controls .keys {
+  display: flex;
   gap: 4px;
 }
 
@@ -218,6 +240,163 @@ kbd {
   background: var(--accent-hover);
 }
 
+/* ---- Records ---- */
+.hidden {
+  display: none !important;
+}
+
+.overlay-box {
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+#overlay-record {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+#name-form {
+  display: flex;
+  gap: 6px;
+}
+
+#name-input {
+  width: 130px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--board-bg);
+  color: var(--text);
+  font-size: 14px;
+  user-select: text;
+}
+
+#save-btn,
+#reset-records {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#save-btn:hover,
+#reset-records:hover {
+  border-color: var(--accent);
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 200px;
+}
+
+#records-list,
+#panel-records-list {
+  list-style: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#records-list li,
+#panel-records-list li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  color: var(--text);
+}
+
+#records-list .rank,
+#panel-records-list .rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+#records-list .name,
+#panel-records-list .name {
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#records-list .pts,
+#panel-records-list .pts {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* podio: oro, plata, bronce; el primer puesto destaca más */
+li.pos-1 .rank { background: var(--gold); border-color: var(--gold); color: #1a1a1a; }
+li.pos-2 .rank { background: var(--silver); border-color: var(--silver); color: #1a1a1a; }
+li.pos-3 .rank { background: var(--bronze); border-color: var(--bronze); color: #1a1a1a; }
+
+li.pos-1 {
+  background: linear-gradient(90deg, rgba(245, 197, 66, 0.18), transparent);
+}
+li.pos-1 .name,
+li.pos-1 .pts {
+  color: var(--gold);
+  font-weight: 800;
+}
+
+#records-list li.highlight,
+#panel-records-list li.highlight {
+  background: var(--accent);
+  color: var(--btn-text);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--accent-hover);
+}
+#records-list li.highlight .name,
+#records-list li.highlight .pts,
+#panel-records-list li.highlight .name,
+#panel-records-list li.highlight .pts {
+  color: var(--btn-text);
+}
+
+#records-list li.highlight .rank,
+#panel-records-list li.highlight .rank {
+  color: var(--btn-text);
+  border-color: var(--btn-text);
+  background: transparent;
+}
+
+#records-list li.empty,
+#panel-records-list li.empty {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+}
+
+#records-stats,
+#panel-records-stats {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 /* ---- Toggle de tema ---- */
 .theme-toggle {
   background: var(--board-bg);
@@ -262,11 +441,71 @@ kbd {
   color: var(--btn-text);
 }
 
+/* Records del panel: altura fija (3 filas) con scroll, para no mover el resto */
+#panel-records-list {
+  display: block;
+  height: 60px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--board-bg);
+}
+
+#panel-records-list li {
+  height: 20px;
+  padding: 0 6px;
+  gap: 6px;
+  grid-template-columns: 16px 1fr auto;
+  font-size: 11px;
+  flex-shrink: 0;
+  border-radius: 0;
+}
+
+#panel-records-list .rank {
+  width: 15px;
+  height: 15px;
+  font-size: 9px;
+}
+
+#panel-records-stats {
+  white-space: pre-line;
+  font-size: 10px;
+  line-height: 1.3;
+  min-height: 26px;
+}
+
+.panel-records {
+  gap: 4px;
+}
+
 @media (hover: none) and (pointer: coarse), (max-width: 600px) {
   .touch-controls {
     display: grid;
   }
   .controls {
+    display: none;
+  }
+}
+
+/* ---- Pantallas bajas (escritorio): el panel nunca debe superar el alto del tablero ---- */
+@media (min-width: 601px) and (max-height: 780px) {
+  .panel {
+    gap: 10px;
+  }
+  #next-canvas {
+    width: 72px;
+    height: 72px;
+  }
+  .value {
+    font-size: 22px;
+  }
+}
+
+@media (min-width: 601px) and (max-height: 660px) {
+  .controls,
+  #panel-records-stats {
     display: none;
   }
 }
@@ -297,6 +536,20 @@ kbd {
   }
   .value {
     font-size: 18px;
+  }
+  #panel-records-list li {
+    padding: 0 3px;
+    gap: 4px;
+    grid-template-columns: 14px 1fr auto;
+    font-size: 10px;
+  }
+  #panel-records-list .rank {
+    width: 13px;
+    height: 13px;
+    font-size: 8px;
+  }
+  #panel-records-stats {
+    font-size: 9px;
   }
   #next-canvas {
     width: 72px;

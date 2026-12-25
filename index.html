@@ -20,13 +20,15 @@
           <span class="label">SCORE</span>
           <span class="value" id="score">0</span>
         </div>
-        <div class="panel-section">
-          <span class="label">LINES</span>
-          <span class="value" id="lines">0</span>
-        </div>
-        <div class="panel-section">
-          <span class="label">LEVEL</span>
-          <span class="value" id="level">1</span>
+        <div class="panel-row">
+          <div class="panel-section">
+            <span class="label">LINES</span>
+            <span class="value" id="lines">0</span>
+          </div>
+          <div class="panel-section">
+            <span class="label">LEVEL</span>
+            <span class="value" id="level">1</span>
+          </div>
         </div>
 
         <div class="panel-section">
@@ -34,14 +36,20 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
+        <div class="panel-section panel-records">
+          <span class="label">RECORDS</span>
+          <ol id="panel-records-list"></ol>
+          <p id="panel-records-stats"></p>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><span class="keys"><kbd>←</kbd><kbd>→</kbd></span><span>Mover</span></li>
+            <li><span class="keys"><kbd>↑</kbd><kbd>X</kbd></span><span>Rotar</span></li>
+            <li><span class="keys"><kbd>↓</kbd></span><span>Bajar</span></li>
+            <li><span class="keys"><kbd>Space</kbd></span><span>Caída</span></li>
+            <li><span class="keys"><kbd>P</kbd></span><span>Pausa</span></li>
           </ul>
         </div>
       </aside>
@@ -51,6 +59,17 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <p id="overlay-record" class="hidden"></p>
+        <form id="name-form" class="hidden" autocomplete="off">
+          <input id="name-input" type="text" maxlength="10" placeholder="Tu nombre" aria-label="Tu nombre" />
+          <button id="save-btn" type="submit">Guardar</button>
+        </form>
+        <div id="records" class="records">
+          <span class="label">RECORDS</span>
+          <ol id="records-list"></ol>
+          <p id="records-stats"></p>
+          <button id="reset-records" type="button">Resetear records</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

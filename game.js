@@ -68,6 +68,18 @@ const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
 const themeToggle = document.getElementById('theme-toggle')
+const overlayRecord = document.getElementById('overlay-record')
+const nameForm = document.getElementById('name-form')
+const nameInput = document.getElementById('name-input')
+const recordsBox = document.getElementById('records')
+const recordsList = document.getElementById('records-list')
+const recordsStats = document.getElementById('records-stats')
+const resetRecordsBtn = document.getElementById('reset-records')
+const panelList = document.getElementById('panel-records-list')
+const panelStats = document.getElementById('panel-records-stats')
+
+const RECORDS_KEY = 'tetris-records'
+const TOP_SIZE = 5
 
 let gridColor = '#22222e'
 
@@ -82,7 +94,11 @@ let board,
   lastTime,
   dropAccum,
   dropInterval,
-  animId
+  animId,
+  started = false,
+  combo,
+  bestCombo,
+  pending
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0))
@@ -151,11 +167,15 @@ function clearLines() {
     }
   }
   if (cleared) {
+    combo++
+    bestCombo = Math.max(bestCombo, combo)
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
     level = Math.floor(lines / 10) + 1
     dropInterval = Math.max(100, 1000 - (level - 1) * 90)
     updateHUD()
+  } else {
+    combo = 0
   }
 }
 
@@ -267,17 +287,142 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB)
 }
 
+// ---- Records (localStorage) ----
+function loadRecords() {
+  const empty = { top: [], bestCombo: 0, maxLines: 0 }
+  try {
+    const data = JSON.parse(localStorage.getItem(RECORDS_KEY))
+    if (!data || !Array.isArray(data.top)) return empty
+    return {
+      top: data.top.slice(0, TOP_SIZE),
+      bestCombo: Number(data.bestCombo) || 0,
+      maxLines: Number(data.maxLines) || 0,
+    }
+  } catch (err) {
+    return empty
+  }
+}
+
+function saveRecords(rec) {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(rec))
+  } catch (err) {
+    // almacenamiento no disponible: los records no persisten
+  }
+}
+
+// posición (0-based) que ocuparía la puntuación en el top, o -1 si no entra
+function recordPosition(rec, s) {
+  if (s <= 0) return -1
+  let pos = rec.top.findIndex((e) => s > e.score)
+  if (pos === -1) pos = rec.top.length
+  return pos < TOP_SIZE ? pos : -1
+}
+
+function fillList(listEl, rows) {
+  listEl.textContent = ''
+  for (let i = 0; i < rows.length; i++) {
+    const e = rows[i]
+    const li = document.createElement('li')
+    li.className = 'pos-' + (i + 1) + (e.mine ? ' highlight' : '')
+    const rank = document.createElement('span')
+    rank.className = 'rank'
+    rank.textContent = String(i + 1)
+    const name = document.createElement('span')
+    name.className = 'name'
+    name.textContent = e.mine ? e.name || 'Tú' : String(e.name)
+    const pts = document.createElement('span')
+    pts.className = 'pts'
+    pts.textContent = (Number(e.score) || 0).toLocaleString()
+    li.appendChild(rank)
+    li.appendChild(name)
+    li.appendChild(pts)
+    listEl.appendChild(li)
+  }
+  if (!rows.length) {
+    const li = document.createElement('li')
+    li.className = 'empty'
+    li.textContent = 'Sin records todavía'
+    listEl.appendChild(li)
+  }
+}
+
+function renderRecords() {
+  try {
+    const rec = loadRecords()
+    const rows = []
+    for (let i = 0; i < rec.top.length; i++)
+      rows.push({ name: rec.top[i].name, score: rec.top[i].score, mine: false })
+    if (pending) rows.splice(pending.pos, 0, { name: '', score: pending.score, mine: true })
+    const top = rows.slice(0, TOP_SIZE)
+    const stats = 'Mejor combo: ' + rec.bestCombo + ' · Líneas máx.: ' + rec.maxLines
+    fillList(recordsList, top)
+    fillList(panelList, top)
+    recordsStats.textContent = stats
+    panelStats.textContent = 'Mejor combo: ' + rec.bestCombo + '\nLíneas máx.: ' + rec.maxLines
+  } catch (err) {
+    // nunca romper el juego por los records; mostrar el error en pantalla
+    panelStats.textContent = 'Error records: ' + err.message
+    recordsStats.textContent = 'Error records: ' + err.message
+  }
+}
+
+function commitPending() {
+  if (!pending) return
+  const rec = loadRecords()
+  const name = nameInput.value.trim() || 'Anónimo'
+  rec.top.splice(pending.pos, 0, { name, score: pending.score })
+  rec.top = rec.top.slice(0, TOP_SIZE)
+  saveRecords(rec)
+  pending = null
+  nameForm.classList.add('hidden')
+  overlayRecord.textContent = '¡Guardado!'
+  renderRecords()
+}
+
+function showOverlay(opts) {
+  const title = opts.title
+  const scoreText = opts.scoreText || ''
+  const showRecords = opts.showRecords
+  overlayTitle.textContent = title
+  overlayScore.textContent = scoreText
+  overlayRecord.classList.add('hidden')
+  nameForm.classList.add('hidden')
+  recordsBox.classList.toggle('hidden', !showRecords)
+  if (showRecords) renderRecords()
+  overlay.classList.remove('hidden')
+}
+
 function endGame() {
   gameOver = true
   cancelAnimationFrame(animId)
-  overlayTitle.textContent = 'GAME OVER'
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`
-  overlay.classList.remove('hidden')
+
+  // actualizar máximos de líneas y combo
+  const rec = loadRecords()
+  rec.bestCombo = Math.max(rec.bestCombo, bestCombo)
+  rec.maxLines = Math.max(rec.maxLines, lines)
+  saveRecords(rec)
+
+  const pos = recordPosition(rec, score)
+  pending = pos >= 0 ? { pos, score } : null
+  showOverlay({
+    title: 'GAME OVER',
+    scoreText: `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo: ${bestCombo}`,
+    showRecords: true,
+  })
+  restartBtn.textContent = 'Reiniciar'
+  if (pending) {
+    overlayRecord.textContent = `¡Nuevo récord! Puesto #${pos + 1}`
+    overlayRecord.classList.remove('hidden')
+    nameForm.classList.remove('hidden')
+    nameInput.value = ''
+    nameInput.focus()
+  }
   draw()
 }
 
 function togglePause() {
-  if (gameOver) return
+  if (gameOver || !started) return
   paused = !paused
   if (!paused) {
     overlay.classList.add('hidden')
@@ -285,9 +430,8 @@ function togglePause() {
     loop(lastTime)
   } else {
     cancelAnimationFrame(animId)
-    overlayTitle.textContent = 'PAUSA'
-    overlayScore.textContent = ''
-    overlay.classList.remove('hidden')
+    showOverlay({ title: 'PAUSA', showRecords: false })
+    restartBtn.textContent = 'Reiniciar'
   }
 }
 
@@ -310,6 +454,10 @@ function loop(ts) {
 }
 
 function init() {
+  started = true
+  combo = 0
+  bestCombo = 0
+  pending = null
   board = createBoard()
   score = 0
   lines = 0
@@ -325,6 +473,7 @@ function init() {
   overlay.classList.add('hidden')
   cancelAnimationFrame(animId)
   animId = requestAnimationFrame(loop)
+  renderRecords()
 }
 
 function handleAction(action) {
@@ -332,7 +481,7 @@ function handleAction(action) {
     togglePause()
     return
   }
-  if (paused || gameOver) return
+  if (!started || paused || gameOver) return
   switch (action) {
     case 'left':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--
@@ -364,6 +513,7 @@ const KEY_ACTIONS = {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return
   const action = KEY_ACTIONS[e.code]
   if (!action) return
   if (e.code === 'Space') e.preventDefault()
@@ -396,7 +546,25 @@ document.querySelectorAll('.touch-controls [data-action]').forEach((btn) => {
   )
 })
 
-restartBtn.addEventListener('click', init)
+restartBtn.addEventListener('click', () => {
+  commitPending()
+  init()
+})
+
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault()
+  commitPending()
+  restartBtn.focus()
+})
+
+resetRecordsBtn.addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los records?')) return
+  try {
+    localStorage.removeItem(RECORDS_KEY)
+  } catch (err) {}
+  renderRecords()
+  resetRecordsBtn.blur()
+})
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
