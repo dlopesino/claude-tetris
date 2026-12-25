@@ -185,12 +185,22 @@ kbd {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+  background: var(--board-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 22px;
+  box-shadow: 0 8px 32px var(--board-shadow);
 }
 
 #overlay-title {
   font-size: 28px;
   font-weight: 800;
   letter-spacing: 4px;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+#overlay-title.danger {
   color: var(--danger);
 }
 
@@ -233,7 +243,7 @@ kbd {
 }
 
 .menu-btn {
-  background: var(--board-bg);
+  background: transparent;
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -261,22 +271,47 @@ kbd {
   background: var(--accent-hover);
 }
 
-.level-row {
+.level-section {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
-.level-row select {
-  background: var(--board-bg);
-  color: var(--text);
-  border: 1px solid var(--border);
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.step-btn {
+  width: 36px;
+  height: 36px;
+  background: var(--kbd-bg);
+  color: var(--accent);
+  border: 1px solid var(--kbd-border);
   border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.step-btn:hover,
+.step-btn:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.step-value {
+  min-width: 2ch;
+  text-align: center;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
 .controls-view ul {

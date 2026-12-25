@@ -57,10 +57,14 @@
           <button type="button" id="resume-btn" class="menu-btn primary">Reanudar</button>
           <button type="button" id="pause-restart-btn" class="menu-btn">Reiniciar</button>
           <button type="button" id="controls-btn" class="menu-btn">Ver controles</button>
-          <label class="level-row" for="start-level">
-            <span>Nivel inicial</span>
-            <select id="start-level"></select>
-          </label>
+          <div class="level-section">
+            <span class="label">NIVEL INICIAL</span>
+            <div class="stepper">
+              <button type="button" id="level-down" class="step-btn" aria-label="Bajar nivel inicial">−</button>
+              <span id="start-level" class="step-value" aria-live="polite">1</span>
+              <button type="button" id="level-up" class="step-btn" aria-label="Subir nivel inicial">+</button>
+            </div>
+          </div>
         </div>
 
         <div id="controls-view" class="controls-view" hidden>
