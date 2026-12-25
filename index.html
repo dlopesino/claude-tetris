@@ -59,18 +59,23 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <p id="overlay-record" class="hidden"></p>
+        <p id="overlay-record" class="hidden">¡NUEVO RÉCORD!</p>
         <form id="name-form" class="hidden" autocomplete="off">
-          <input id="name-input" type="text" maxlength="10" placeholder="Tu nombre" aria-label="Tu nombre" />
+          <input id="name-input" type="text" maxlength="10" placeholder="Tu nombre..." aria-label="Tu nombre" />
           <button id="save-btn" type="submit">Guardar</button>
         </form>
-        <div id="records" class="records">
-          <span class="label">RECORDS</span>
-          <ol id="records-list"></ol>
-          <p id="records-stats"></p>
+        <div id="records" class="records hidden">
+          <table id="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Score</th><th>Líneas</th><th>Mejor</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+        <div class="overlay-actions">
+          <button id="restart-btn">Reiniciar</button>
           <button id="reset-records" type="button">Resetear records</button>
         </div>
-        <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
   </div>
