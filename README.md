@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Modo oscuro / claro**: arranca en oscuro; el botón junto al título alterna el tema.
+- **Skins**: selector junto al título (Retro, Neón, Pastel, Pixel art). Cambia al instante y se guarda en `localStorage` (`tetris-skin`).
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -90,6 +91,8 @@ Después abre `http://localhost:8000` en el navegador.
 **En móvil/táctil** aparecen botones en pantalla bajo el tablero (← ↻ → ↓ ⤓ ⏸) con las mismas acciones; ←, → y ↓ se repiten al mantenerlos pulsados. El tablero se escala según el tamaño de pantalla.
 
 El botón **Modo claro / Modo oscuro** (junto al título) cambia el tema con el ratón. Los colores de cada tema son variables CSS en `style.css` (`:root` y `[data-theme='light']`).
+
+Las skins viven en la tabla `SKINS` de `game.js` (paleta + función de dibujo por skin). Para añadir una, agrega una entrada con `name`, `colors`, `draw` y, opcional, `grid`.
 
 ---
 

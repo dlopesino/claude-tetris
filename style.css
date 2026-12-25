@@ -235,6 +235,27 @@ kbd {
   border-color: var(--accent);
 }
 
+.skin-select {
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skin-select:hover {
+  border-color: var(--accent);
+}
+
+/* Neón: tablero negro siempre */
+[data-skin='neon'] #board,
+[data-skin='neon'] #next-canvas {
+  background: #000;
+}
+
 /* ---- Controles táctiles ---- */
 .touch-controls {
   display: none;
