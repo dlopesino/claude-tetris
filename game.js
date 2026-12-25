@@ -67,9 +67,24 @@ const overlay = document.getElementById('overlay')
 const overlayTitle = document.getElementById('overlay-title')
 const overlayScore = document.getElementById('overlay-score')
 const restartBtn = document.getElementById('restart-btn')
+const pauseMenu = document.getElementById('pause-menu')
+const resumeBtn = document.getElementById('resume-btn')
+const pauseRestartBtn = document.getElementById('pause-restart-btn')
+const controlsBtn = document.getElementById('controls-btn')
+const controlsList = document.getElementById('controls-list')
+const levelDecBtn = document.getElementById('level-dec')
+const levelIncBtn = document.getElementById('level-inc')
+const startLevelEl = document.getElementById('start-level')
 const themeToggle = document.getElementById('theme-toggle')
 
 let gridColor = '#22222e'
+
+const MAX_START_LEVEL = 15
+let startLevel = 1
+
+function intervalForLevel(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90)
+}
 
 let board,
   current,
@@ -153,8 +168,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared
     score += (LINE_SCORES[cleared] || 0) * level
-    level = Math.floor(lines / 10) + 1
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90)
+    level = startLevel + Math.floor(lines / 10)
+    dropInterval = intervalForLevel(level)
     updateHUD()
   }
 }
@@ -279,16 +294,31 @@ function endGame() {
 function togglePause() {
   if (gameOver) return
   paused = !paused
+  stopRepeat()
   if (!paused) {
-    overlay.classList.add('hidden')
+    pauseMenu.classList.add('hidden')
+    if (pauseMenu.contains(document.activeElement)) document.activeElement.blur()
     lastTime = performance.now()
     loop(lastTime)
   } else {
     cancelAnimationFrame(animId)
-    overlayTitle.textContent = 'PAUSA'
-    overlayScore.textContent = ''
-    overlay.classList.remove('hidden')
+    setControlsOpen(false)
+    pauseMenu.classList.remove('hidden')
+    resumeBtn.focus()
   }
+}
+
+function setControlsOpen(open) {
+  controlsList.classList.toggle('hidden', !open)
+  controlsBtn.setAttribute('aria-expanded', String(open))
+  controlsBtn.textContent = open ? 'Ocultar controles' : 'Ver controles'
+}
+
+function setStartLevel(n) {
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, n))
+  startLevelEl.textContent = startLevel
+  levelDecBtn.disabled = startLevel <= 1
+  levelIncBtn.disabled = startLevel >= MAX_START_LEVEL
 }
 
 function loop(ts) {
@@ -313,16 +343,21 @@ function init() {
   board = createBoard()
   score = 0
   lines = 0
-  level = 1
+  level = startLevel
   paused = false
   gameOver = false
-  dropInterval = 1000
+  dropInterval = intervalForLevel(level)
   dropAccum = 0
   lastTime = performance.now()
   next = randomPiece()
   spawn()
   updateHUD()
   overlay.classList.add('hidden')
+  pauseMenu.classList.add('hidden')
+  if (document.activeElement && document.activeElement !== document.body) {
+    document.activeElement.blur()
+  }
+  stopRepeat()
   cancelAnimationFrame(animId)
   animId = requestAnimationFrame(loop)
 }
@@ -363,12 +398,52 @@ const KEY_ACTIONS = {
   Space: 'hard',
 }
 
+function menuKeydown(e) {
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    e.preventDefault()
+    togglePause()
+    return
+  }
+  const items = [...pauseMenu.querySelectorAll('button:not(:disabled)')].filter(
+    (b) => b.offsetParent !== null
+  )
+  const i = items.indexOf(document.activeElement)
+  if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+    e.preventDefault()
+    const step = e.code === 'ArrowDown' ? 1 : -1
+    items[(i + step + items.length) % items.length]?.focus()
+  } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    const inLevel = document.activeElement?.closest('.level-stepper')
+    if (inLevel) {
+      e.preventDefault()
+      setStartLevel(startLevel + (e.code === 'ArrowRight' ? 1 : -1))
+    }
+  }
+  // Enter / Space activan el botón enfocado (comportamiento nativo)
+}
+
 document.addEventListener('keydown', (e) => {
+  if (paused) {
+    // Menú abierto: ninguna tecla de juego llega a la partida
+    menuKeydown(e)
+    return
+  }
+  if (e.code === 'Escape') {
+    handleAction('pause')
+    return
+  }
   const action = KEY_ACTIONS[e.code]
   if (!action) return
   if (e.code === 'Space') e.preventDefault()
   handleAction(action)
 })
+
+resumeBtn.addEventListener('click', togglePause)
+pauseRestartBtn.addEventListener('click', init)
+controlsBtn.addEventListener('click', () => setControlsOpen(controlsList.classList.contains('hidden')))
+levelDecBtn.addEventListener('click', () => setStartLevel(startLevel - 1))
+levelIncBtn.addEventListener('click', () => setStartLevel(startLevel + 1))
+setStartLevel(1)
 
 // ---- Controles táctiles (mobile) ----
 const REPEAT_ACTIONS = new Set(['left', 'right', 'soft'])
