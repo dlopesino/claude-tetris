@@ -512,6 +512,7 @@ function endGame() {
     scoreText: `Puntuación: ${score.toLocaleString()} · Líneas: ${lines} · Combo: ${bestCombo}`,
     showRecords: true,
   })
+  overlayTitle.classList.add('danger')
   restartBtn.textContent = 'Reiniciar'
   restartBtn.hidden = false
   pauseMenu.hidden = true
@@ -537,6 +538,7 @@ function pauseGame() {
   paused = true
   cancelAnimationFrame(animId)
   stopRepeat()
+  overlayTitle.classList.remove('danger')
   overlayTitle.textContent = 'PAUSA'
   overlayScore.textContent = ''
   restartBtn.hidden = true
@@ -545,7 +547,7 @@ function pauseGame() {
   nameForm.classList.add('hidden')
   controlsView.hidden = true
   pauseMenu.hidden = false
-  startLevelSelect.value = startLevel
+  setStartLevel(startLevel)
   overlay.classList.remove('hidden')
   resumeBtn.focus()
 }
@@ -719,12 +721,12 @@ resumeBtn.addEventListener('click', resumeGame)
 controlsBtn.addEventListener('click', () => showControls(true))
 controlsBackBtn.addEventListener('click', () => showControls(false))
 
-for (let i = 1; i <= MAX_START_LEVEL; i++) {
-  startLevelSelect.add(new Option(i, i))
+function setStartLevel(n) {
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, n))
+  startLevelSelect.textContent = startLevel
 }
-startLevelSelect.addEventListener('change', () => {
-  startLevel = Number(startLevelSelect.value)
-})
+document.getElementById('level-down').addEventListener('click', () => setStartLevel(startLevel - 1))
+document.getElementById('level-up').addEventListener('click', () => setStartLevel(startLevel + 1))
 
 function applyTheme(theme) {
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
